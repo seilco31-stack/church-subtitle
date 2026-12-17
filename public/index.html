@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>자막기</title>
+<style>
+*{box-sizing:border-box;margin:0}
+:root{--bg:#14161a;--p:#1c1f25;--p2:#252931;--line:#2e333c;--t:#e8eaee;--m:#8b93a1;--blue:#3b82f6;--red:#e5484d;--ylw:#ffd166}
+html,body{height:100%}
+body{background:var(--bg);color:var(--t);font:14px/1.45 "Pretendard","Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif;display:flex;flex-direction:column;word-break:keep-all}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:var(--p2);border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer;white-space:nowrap}
+button:hover{border-color:#566}
+button.pri{background:var(--blue);border-color:var(--blue);font-weight:700}
+button.on{background:var(--red);border-color:var(--red);font-weight:700}
+button.ghost{background:none;border:0;padding:3px 6px;color:var(--m)}
+button.ghost:hover{color:#fff}
+input,select,textarea{background:#101216;border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%}
+textarea{resize:vertical;min-height:220px;line-height:1.6}
+header{display:flex;gap:8px;align-items:center;padding:10px 14px;background:var(--p);border-bottom:1px solid var(--line);flex-wrap:wrap}
+header b{font-size:16px;margin-right:6px}
+header select{width:auto;min-width:200px}
+.sp{flex:1}
+main{flex:1;display:grid;grid-template-columns:330px 1fr 330px;min-height:0}
+section{min-height:0;overflow:auto;padding:12px}
+#left{background:var(--p);border-right:1px solid var(--line)}
+#right{background:var(--p);border-left:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+h3{font-size:12px;color:var(--m);font-weight:600;margin:0 0 8px;letter-spacing:.03em}
+.add{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px}
+.item{display:flex;align-items:center;gap:6px;padding:9px 8px;border-radius:8px;cursor:pointer;border:1px solid transparent}
+.item:hover{background:var(--p2)}
+.item.sel{background:var(--p2);border-color:var(--line)}
+.item.live{border-color:var(--red)}
+.item .ti{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .ic{width:22px;text-align:center}
+.item .warn{color:var(--ylw);font-size:12px}
+.item .tools{display:none}
+.item:hover .tools,.item.sel .tools{display:flex}
+.grp{margin-bottom:18px}
+.grp h4{font-size:13px;margin-bottom:8px;color:#7fb0ff;display:flex;gap:8px;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}
+.sl{aspect-ratio:16/9;background:#0b0c0f;border:2px solid var(--line);border-radius:8px;padding:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;cursor:pointer;white-space:pre-line;font-size:13px;font-weight:600;position:relative;overflow:hidden;background-size:cover;background-position:center}
+.sl:hover{border-color:#667}
+.sl.on{border-color:var(--red);box-shadow:0 0 0 2px var(--red)}
+.sl.nx{border-color:var(--blue)}
+.sl i{position:absolute;left:6px;top:4px;font-style:normal;font-size:10px;color:var(--m)}
+.sl em{font-style:normal;font-size:10px;color:var(--ylw);margin-top:4px}
+.empty{color:var(--m);text-align:center;padding:40px 10px}
+.pv{position:relative;aspect-ratio:16/9;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#000}
+.pv.chk{background:repeating-conic-gradient(#3a3f48 0 25%,#2a2e35 0 50%) 0 0/20px 20px}
+.pv iframe{position:absolute;left:0;top:0;width:1280px;height:720px;border:0;transform-origin:0 0;pointer-events:none}
+.ctl{display:grid;grid-template-columns:1fr 2fr;gap:6px}
+.ctl button{padding:14px 0;font-size:15px}
+.ctl2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.urls div{display:flex;gap:6px;align-items:center;margin-bottom:5px;font-size:12px}
+.urls span{width:62px;color:var(--m)}
+.urls code{flex:1;background:#101216;padding:5px 7px;border-radius:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hint{font-size:12px;color:var(--m);margin-top:6px}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
+#modal.open{display:flex}
+#mbox{background:var(--p);border:1px solid var(--line);border-radius:14px;padding:18px;width:min(760px,100%);max-height:92vh;overflow:auto;display:flex;flex-direction:column;gap:10px}
+#mbox h2{font-size:17px}
+.mrow{display:flex;gap:8px;align-items:center}
+.mrow.end{justify-content:flex-end;margin-top:6px}
+label{font-size:12px;color:var(--m);display:block;margin-bottom:4px}
+.pick{max-height:150px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+.pick div{padding:7px 10px;cursor:pointer;display:flex;justify-content:space-between}
+.pick div:hover,.pick div.on{background:var(--p2)}
+.chk{display:flex;gap:8px;align-items:center;color:var(--t);font-size:14px}
+.chk input{width:auto}
+details{border:1px solid var(--line);border-radius:10px;padding:0 12px;margin:2px 0}
+details[open]{padding-bottom:10px}
+summary{cursor:pointer;padding:10px 0;color:var(--m);font-size:13px;font-weight:600;list-style:none}
+summary::before{content:'▸ ';}
+details[open] summary::before{content:'▾ ';}
+.preset{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.preset button{padding:12px;text-align:left;line-height:1.3}
+.preset button b{display:block;font-size:14px}
+.preset button span{color:var(--m);font-size:11px}
+#dots div{display:flex;align-items:center;gap:8px;padding:3px 0;font-size:13px}
+#dots i{width:9px;height:9px;border-radius:50%;background:#4a5058;flex:none}
+#dots i.on{background:#2fbf71;box-shadow:0 0 6px #2fbf71}
+#dots span{color:var(--m);margin-left:auto;font-size:12px}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#000;border:1px solid var(--line);padding:9px 16px;border-radius:20px;display:none;z-index:10}
+@media(max-width:900px){main{grid-template-columns:1fr;overflow:auto}section{overflow:visible}}
+</style></head><body>
+<header>
+  <b>자막기</b>
+  <select id="plan"></select>
+  <button id="newPlan" class="pri">+ 새 예배순서</button>
+  <button id="renPlan">이름 변경</button>
+  <button id="tplSave">템플릿으로 저장</button>
+  <button id="delPlan">삭제</button>
+  <span class="sp"></span>
+  <button id="undo" title="Ctrl+Z">↶ 실행 취소</button><button id="obs" class="pri" style="background:#d6336c;border-color:#d6336c">🔴 방송 준비</button><button id="design">🎨 디자인</button><button id="settings">⚙ 설정</button>
+</header>
+<main>
+  <section id="left">
+    <h3>순서에 추가</h3>
+    <div class="add">
+      <button data-add="song">🎵 찬양</button><button data-add="bible">📖 말씀</button>
+      <button data-add="ppt">📊 PPT·PDF·이미지</button><button data-add="text">💬 문구</button>
+      <button data-add="video">🎬 영상</button><button data-add="tag">🪪 이름표 자막</button>
+      <button data-add="timer">⏱ 타이머·대기</button>
+    </div>
+    <h3>예배순서</h3>
+    <div id="items"></div>
+  </section>
+  <section id="mid"></section>
+  <section id="right">
+    <div><h3>현장 화면</h3><div class="pv"><iframe src="/live?pv=1"></iframe></div></div>
+    <div><h3>방송 자막 (OBS)</h3><div class="pv chk"><iframe src="/broadcast?pv=1"></iframe></div></div>
+    <div class="ctl"><button id="prev">◀ 이전</button><button id="next" class="pri">다음 ▶ (Space)</button></div>
+    <div class="ctl2"><button id="blank">⬛ 블랙 (B)</button><button id="clear">자막 끄기 (C)</button></div>
+    <div><h3>연결 상태</h3><div id="dots"></div></div>
+    <div class="urls"><h3>연결 주소</h3><div id="urls"></div>
+      <p class="hint">OBS 연결은 위쪽 <b>🔴 방송 준비</b>에서 한 번에 할 수 있습니다.<br>현장 화면은 프로젝터 쪽 모니터에 띄우고 더블클릭하면 전체 화면이 됩니다.</p></div>
+  </section>
+</main>
+<div id="conn" style="display:none;position:fixed;top:0;left:0;right:0;background:#e5484d;color:#fff;font-weight:700;text-align:center;padding:10px;z-index:20">⚠ 자막기 서버와 연결이 끊겼습니다 — 지금 누르는 키는 반영되지 않습니다. 검은 창(start.bat)이 켜져 있는지 확인하세요.</div>
+<div id="modal"><div id="mbox"></div></div><div id="toast"></div>
+<script src="/jszip.min.js"></script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const h=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9),CID=uid();
+const ICON={song:'🎵',bible:'📖',slides:'📊',text:'💬',video:'🎬',tag:'🪪',timer:'⏱'};
+let db,plan,sel=null,live={index:-1},deck=[],info={};
+const api=async(m,u,b)=>{const r=await fetch(u,{method:m,headers:{'x-pin':localStorage.pin||''},body:b==null?undefined:(b instanceof Blob?b:JSON.stringify(b))});
+  if(r.status===401){const v=prompt('리모컨·조작 비밀번호를 입력하세요');if(v==null)throw new Error('비밀번호가 필요합니다');localStorage.pin=v;return api(m,u,b)}return r.json()};
+const toast=t=>{const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2600)};
+
+/* ---------- 슬라이드 만들기 ---------- */
+const SEC=/^\[(.+)\]$|^((?:\d+\s*절|후렴|브릿지|브리지|간주|전주|엔딩|프리코러스|verse|chorus|bridge|intro|outro|pre-?chorus|ending|tag)\s*\d*)\s*:?$/i;
+function split(text,n){const out=[];for(const blk of String(text||'').replace(/\r/g,'').split(/\n\s*\n/)){let ls=blk.split('\n').map(l=>l.trim()).filter(Boolean),label;const m=ls[0]&&ls[0].match(SEC);if(m){label=m[1]||m[2];ls=ls.slice(1)}
+  for(let i=0;i<ls.length;i+=n){const o={text:ls.slice(i,i+n).join('\n')};if(label&&i===0)o.label=label;out.push(o)}}return out}
+function chunk(t,max){if(!max||t.length<=max)return [t];const n=Math.ceil(t.length/max),target=t.length/n,out=[];let cur='';
+  for(const w of t.split(' ')){if(cur&&out.length<n-1&&(cur+' '+w).length>target+4){out.push(cur);cur=w}else cur=cur?cur+' '+w:w}if(cur)out.push(cur);return out}
+function slidesOf(it){
+  const n=db.settings.lines||2;
+  if(it.type==='song'){const s=db.songs.find(s=>s.id===it.songId);return s?split(s.lyrics,n):[]}
+  if(it.type==='bible')return String(it.text||'').split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const m=l.match(/^(\d+)[.\s]\s*(.*)$/);return m?{text:m[2],sub:it.label?`${it.label}:${m[1]}`:''}:{text:l,sub:it.label||''}}).flatMap(v=>chunk(v.text,db.settings.verseMax??60).map(text=>({...v,text})));
+  if(it.type==='text'){const s=split(it.text,4),hd=it.showTitle!==false&&it.title;return s.length?s.map(x=>hd?{...x,head:it.title}:x):(it.title?[{text:it.title}]:[])}
+  if(it.type==='slides')return (it.slides||[]).map(s=>s.img?{img:s.img}:{text:s.text});
+  if(it.type==='video')return it.video?[{video:it.video,text:''}]:[];
+  if(it.type==='tag')return it.name?[{tag:true,text:it.name,sub:it.role||''}]:[];
+  if(it.type==='timer')return [{timer:{mode:it.mode||'mins',v:it.v||5},text:it.text||''}];
+  return [];
+}
+const title=it=>it.type==='song'?(db.songs.find(s=>s.id===it.songId)?.title||it.title):it.title;
+function build(){deck=[];for(const it of plan?.items||[])for(const s of slidesOf(it))deck.push({...s,item:title(it),itemId:it.id,...(it.scene?{scene:it.scene}:{}),...(it.bg?{bg:it.bg}:{})})}
+let undoStack=[],lastSnap=null;
+function undo(){if(!undoStack.length)return toast('되돌릴 내용이 없습니다');const id=plan?.id;db=JSON.parse(undoStack.pop());lastSnap=null;plan=db.plans.find(p=>p.id===id)||db.plans[0]||null;commit(false,true);toast('되돌렸습니다')}
+let saveT;function commit(reset,noUndo){if(lastSnap&&!noUndo){undoStack.push(lastSnap);if(undoStack.length>10)undoStack.shift()}lastSnap=JSON.stringify(db);build();render();api('POST','/api/deck',{deck,reset:!!reset});clearTimeout(saveT);saveT=setTimeout(()=>api('PUT','/api/db?from='+CID,db),300)}
+
+/* ---------- 화면 그리기 ---------- */
+function render(){
+  $('#plan').innerHTML=db.plans.length?db.plans.map(p=>`<option value="${p.id}" ${p===plan?'selected':''}>${h(p.name)}</option>`).join(''):'<option>예배순서가 없습니다</option>';
+  const liveItem=deck[live.index]?.itemId;
+  $('#items').innerHTML=(plan?.items||[]).map((it,i)=>{const n=slidesOf(it).length;return `<div class="item ${it.id===sel?'sel':''} ${it.id===liveItem?'live':''}" data-id="${it.id}" draggable="true"><span class="ic">${ICON[it.type]}</span><span class="ti">${h(title(it))}${n?'':' <span class="warn">내용 없음</span>'}</span>${it.scene?`<span class="warn" style="color:#7fb0ff" title="OBS 장면">▣${h(it.scene)}</span>`:''}<span class="tools">${db.settings.obs?.host?'<button class="ghost" data-a="scene" title="OBS 장면 지정">▣</button>':''}<button class="ghost" data-a="bg" title="이 순서만의 배경" ${it.bg?'style="color:#7dffa0"':''}>🖼</button><button class="ghost" data-a="up" title="위로">↑</button><button class="ghost" data-a="down" title="아래로">↓</button><button class="ghost" data-a="edit" title="수정">✎</button><button class="ghost" data-a="del" title="삭제">✕</button></span></div>`}).join('')||'<p class="empty">위 버튼으로 찬양·말씀·PPT를 추가하세요.</p>';
+  let html='',k=0;
+  for(const it of plan?.items||[]){const ss=slidesOf(it);
+    html+=`<div class="grp" id="g-${it.id}"><h4>${ICON[it.type]} ${h(title(it))} <button class="ghost" data-edit="${it.id}">✎ 수정</button></h4>`;
+    html+=ss.length?'<div class="grid">'+ss.map(s=>{const i=k++;return `<div class="sl ${i===live.index?'on':i===live.index+1?'nx':''}" data-i="${i}" ${s.img?`style="background-image:url('${h(s.img)}')"`:''}><i>${i+1}${s.label?` <b style="color:#7dffa0">${h(s.label)}</b>`:''}</i>${s.head?`<b style="color:#ffd166">${h(s.head)}</b>\n`:''}${s.img?'':s.video?'▶ 영상':s.timer?'⏱ '+h(s.text||'')+'\n'+(s.timer.mode==='until'?s.timer.v+'까지':s.timer.v+'분'):s.tag?'🪪 '+h(s.text):h(s.text)}${s.sub?`<em>${h(s.sub)}</em>`:''}</div>`}).join('')+'</div>':'<p class="hint">아직 내용이 없습니다. ✎ 수정을 눌러 입력하세요.</p>';
+    html+='</div>'}
+  $('#mid').innerHTML=html||`<div class="empty"><p style="font-size:16px;margin-bottom:8px">${plan?'왼쪽에서 순서를 추가해 주세요.':'먼저 예배순서를 만들어 주세요.'}</p><p>슬라이드를 클릭하면 바로 송출됩니다. ← → 또는 Space로 넘길 수 있어요.</p></div>`;
+  const P=live.peers||{},D=[['현장 화면','live'],['방송 자막(OBS)','broadcast'],['무대 모니터','stage'],['폰 리모컨','remote']];
+  $('#dots').innerHTML=D.map(([n,k])=>`<div><i class="${P[k]?'on':''}"></i>${n}<span>${P[k]?(P[k]>1?P[k]+'대 연결':'연결됨'):'꺼짐'}</span></div>`).join('')
+    +`<div><i class="${live.obs?'on':''}"></i>OBS<span>${live.obs?'연결됨':(db.settings.obs?.host?'연결 안 됨':'설정 안 함')}</span></div>`;
+  $('#blank').classList.toggle('on',!!live.blank);$('#clear').classList.toggle('on',!!live.clear);
+}
+function scalePv(){$$('.pv').forEach(p=>p.firstElementChild.style.transform=`scale(${p.clientWidth/1280})`)}
+addEventListener('resize',scalePv);
+
+/* ---------- 모달 ---------- */
+function modal(html,onOpen){$('#mbox').innerHTML=html;$('#modal').classList.add('open');onOpen&&onOpen();$('#mbox [autofocus]')?.focus()}
+const close=()=>$('#modal').classList.remove('open');
+$('#modal').addEventListener('mousedown',e=>{if(e.target.id==='modal')close()});
+const foot=(del)=>`<div class="mrow end"><button id="mCancel">취소</button><button id="mOk" class="pri">저장</button></div>`;
+function addItem(it){if(!plan)return;const i=plan.items.findIndex(x=>x.id===sel);i<0?plan.items.push(it):plan.items.splice(i+1,0,it);sel=it.id;return it}
+function finish(it,isNew){if(isNew)addItem(it);close();commit();setTimeout(()=>$('#g-'+it.id)?.scrollIntoView({behavior:'smooth',block:'start'}),50)}
+
+function editSong(it){
+  const isNew=!it;it=it||{id:uid(),type:'song',title:'찬양',songId:null};let sid=it.songId;const cur=db.songs.find(s=>s.id===sid);
+  modal(`<h2>🎵 찬양</h2><div><label>곡 제목 (입력하면 저장된 곡에서 검색됩니다)</label><input id="sT" value="${h(cur?.title||'')}" placeholder="예: 주님의 마음을 본받는 자" autofocus></div>
+  <div class="pick" id="sL"></div>
+  <div><label>가사 — 빈 줄을 넣으면 그 자리에서 슬라이드가 나뉘고, 없으면 ${db.settings.lines}줄씩 자동으로 나뉩니다. 구간 첫 줄에 [1절] [후렴] [브릿지]를 쓰면 구간 표시가 되고 숫자키 1~9로 바로 이동합니다. <a id="sG" target="_blank" style="color:#7fb0ff" href="#">가사 검색 ↗</a></label><textarea id="sB" placeholder="가사를 붙여넣으세요">${h(cur?.lyrics||'')}</textarea></div>${foot()}`,()=>{
+    const list=()=>{const q=$('#sT').value.trim().toLowerCase();const r=db.songs.filter(s=>!q||s.title.toLowerCase().includes(q)||s.lyrics.toLowerCase().includes(q)).slice(0,40);
+      $('#sL').innerHTML=r.map(s=>`<div data-s="${s.id}" class="${s.id===sid?'on':''}"><span>${h(s.title)}</span><button class="ghost" data-rm="${s.id}">삭제</button></div>`).join('')||'<div style="color:var(--m);cursor:default">저장된 곡이 없습니다. 제목과 가사를 입력하면 새 곡으로 저장돼요.</div>'};
+    list();$('#sT').oninput=()=>{sid=null;list()};$('#sG').onclick=e=>{e.currentTarget.href='https://www.google.com/search?q='+encodeURIComponent($('#sT').value+' 가사')};
+    $('#sL').onclick=e=>{const rm=e.target.dataset.rm;if(rm){db.songs=db.songs.filter(s=>s.id!==rm);if(sid===rm)sid=null;list();return}
+      const d=e.target.closest('[data-s]');if(!d)return;const s=db.songs.find(s=>s.id===d.dataset.s);sid=s.id;$('#sT').value=s.title;$('#sB').value=s.lyrics;list()};
+    $('#mCancel').onclick=close;
+    $('#mOk').onclick=()=>{const t=$('#sT').value.trim(),b=$('#sB').value;if(!t)return toast('곡 제목을 입력해 주세요');
+      let s=db.songs.find(s=>s.id===sid)||db.songs.find(s=>s.title===t);if(!s){s={id:uid(),title:t,lyrics:''};db.songs.push(s)}s.title=t;s.lyrics=b;it.songId=s.id;finish(it,isNew)}});
+}
+function editBible(it){
+  const isNew=!it;it=it||{id:uid(),type:'bible',title:'말씀',label:'',text:''};
+  modal(`<h2>📖 말씀</h2>
+  <div><label>구절 불러오기 — 장절만 입력하면 본문이 자동으로 들어옵니다</label><div class="mrow">
+    <select id="bV" style="width:auto;min-width:120px">${(info.bibles||[]).map(x=>`<option ${x.name===(db.settings.bible||(info.bibles[0]||{}).name)?'selected':''}>${h(x.name)}</option>`).join('')||'<option>성경 없음</option>'}</select>
+    <input id="bR" placeholder="예: 요 3:16-18" autofocus><button id="bGo">불러오기</button></div></div>
+  <div><label>화면에 표시할 책·장 (예: 요한복음 3)</label><input id="bL" value="${h(it.label)}" placeholder="요한복음 3"></div>
+  <div><label>본문 — 한 줄에 한 절씩, 앞에 절 번호를 쓰면 "요한복음 3:16"처럼 자동 표시됩니다</label><textarea id="bB" placeholder="16 하나님이 세상을 이처럼 사랑하사 ...&#10;17 ...">${h(it.text)}</textarea></div>${foot()}`,()=>{
+    const go=async()=>{const v=$('#bV').value;const r=await api('GET','/api/bible?v='+encodeURIComponent(v)+'&ref='+encodeURIComponent($('#bR').value));
+      if(r.error)return toast(r.error);db.settings.bible=v;$('#bL').value=r.label;$('#bB').value=r.verses.map(v=>v.n+' '+v.text).join('\n')};
+    $('#bGo').onclick=go;$('#bR').onkeydown=e=>{if(e.key==='Enter')go()};
+    $('#mCancel').onclick=close;
+    $('#mOk').onclick=()=>{it.label=$('#bL').value.trim();it.text=$('#bB').value;const ns=it.text.split('\n').map(l=>(l.match(/^(\d+)/)||[])[1]).filter(Boolean);
+      it.title=it.label?it.label+(ns.length?':'+ns[0]+(ns.length>1?'-'+ns[ns.length-1]:''):''):'말씀';finish(it,isNew)}});
+}
+function editText(it){
+  const isNew=!it;it=it||{id:uid(),type:'text',title:'',text:''};
+  modal(`<h2>💬 문구</h2><div><label>순서 이름 (예: 광고, 대표기도, 설교 제목)</label><input id="tT" value="${h(it.title)}" autofocus></div>
+  <div><label>화면에 띄울 내용 (예: 기도자 이름) — 빈 줄로 슬라이드를 나눕니다. 비워 두면 순서 이름만 표시됩니다</label><textarea id="tB" style="min-height:120px">${h(it.text)}</textarea></div>
+  <label class="chk"><input type="checkbox" id="tH" ${it.showTitle!==false?'checked':''}> 순서 이름을 위에, 내용을 아래에 함께 표시 (예: 위 "대표기도" · 아래 "홍길동 집사")</label>${foot()}`,()=>{
+    $('#mCancel').onclick=close;$('#mOk').onclick=()=>{it.title=$('#tT').value.trim()||'문구';it.text=$('#tB').value;it.showTitle=$('#tH').checked;finish(it,isNew)}});
+}
+function editSlides(it){
+  const isNew=!it;it=it||{id:uid(),type:'slides',title:'',slides:[]};
+  modal(`<h2>📊 PPT·이미지</h2>
+  <div><label>순서 이름</label><input id="pT" value="${h(it.title)}" placeholder="예: 광고 PPT"></div>
+  ${isNew?`<div><label>파일 (pptx·ppt·pdf 1개 또는 이미지 여러 장)</label><input type="file" id="pF" accept=".pptx,.ppt,.pdf,image/*" multiple></div>
+  <label class="chk"><input type="radio" name="pm" value="img" checked> 슬라이드 그대로 표시 (디자인 유지 · 권장)</label>
+  <details><summary>다르게 넣기</summary><label class="chk"><input type="radio" name="pm" value="txt"> 글자만 뽑아 자막으로 (방송 하단 자막에도 나감 · pptx만)</label></details>
+  <p class="hint">'그대로 표시'는 이 PC에 PowerPoint가 설치돼 있어야 변환됩니다. 없으면 PowerPoint에서 PNG로 저장한 이미지들을 넣어 주세요.</p>`
+  :`<div><label>글자 슬라이드 내용 (빈 줄로 슬라이드 구분 · 이미지 슬라이드는 그대로 유지)</label><textarea id="pB" ${it.slides.some(s=>!s.img)?'':'disabled'}>${h(it.slides.filter(s=>!s.img).map(s=>s.text).join('\n\n'))}</textarea></div>`}${foot()}`,()=>{
+    $('#mCancel').onclick=close;
+    $('#mOk').onclick=async()=>{
+      if(!isNew){it.title=$('#pT').value.trim()||it.title;if(it.slides.some(s=>!s.img))it.slides=$('#pB').value.split(/\n\s*\n/).map(t=>t.trim()).filter(Boolean).map(text=>({text}));return finish(it,false)}
+      const files=[...$('#pF').files];if(!files.length)return toast('파일을 선택해 주세요');
+      const mode=$('input[name=pm]:checked').value,btn=$('#mOk');btn.disabled=true;btn.textContent='불러오는 중…';
+      try{
+        const ppt=files.find(f=>/\.pptx?$/i.test(f.name)),pdf=files.find(f=>/\.pdf$/i.test(f.name));
+        if(ppt&&mode==='txt'&&/\.ppt$/i.test(ppt.name))throw new Error('글자 추출은 .pptx만 됩니다. PowerPoint에서 pptx로 다시 저장해 주세요');
+        if(pdf&&!ppt){it.slides=await pdfImages(pdf,btn);it.title=$('#pT').value.trim()||pdf.name.replace(/\.[^.]+$/,'');return finish(it,true)}
+        if(ppt&&mode==='txt')it.slides=(await pptText(ppt)).map(text=>({text}));
+        else if(ppt){const r=await api('POST','/api/ppt-images?name='+encodeURIComponent(ppt.name),ppt);if(r.error){btn.disabled=false;btn.textContent='저장';return toast(r.error)}it.slides=r.urls.map(img=>({img}))}
+        else{it.slides=[];for(const f of files.sort((a,b)=>a.name.localeCompare(b.name,'ko',{numeric:true}))){const r=await api('POST','/api/upload?name='+encodeURIComponent(f.name),f);it.slides.push({img:r.url})}}
+        if(!it.slides.length)throw new Error('슬라이드에서 내용을 찾지 못했습니다');
+        it.title=$('#pT').value.trim()||(ppt||files[0]).name.replace(/\.[^.]+$/,'');finish(it,true);
+      }catch(e){btn.disabled=false;btn.textContent='저장';toast(e.message)}}});
+}
+async function pdfImages(file,btn){
+  const pdfjs=await import('/pdf.min.mjs');pdfjs.GlobalWorkerOptions.workerSrc='/pdf.worker.min.mjs';
+  const doc=await pdfjs.getDocument({data:await file.arrayBuffer()}).promise,out=[];
+  for(let i=1;i<=doc.numPages;i++){btn.textContent=`변환 중 ${i}/${doc.numPages}`;const pg=await doc.getPage(i),vp0=pg.getViewport({scale:1}),vp=pg.getViewport({scale:1920/vp0.width});
+    const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
+    const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.9));out.push({img:(await api('POST','/api/upload?name='+encodeURIComponent(`p${i}.jpg`),blob)).url})}
+  return out}
+function editVideo(it){
+  const isNew=!it;it=it||{id:uid(),type:'video',title:'',video:''};
+  modal(`<h2>🎬 영상</h2><div><label>순서 이름</label><input id="vT" value="${h(it.title)}" placeholder="예: 광고 영상" autofocus></div>
+  <div><label>영상 파일 (mp4 권장) ${it.video?'— 등록됨, 바꾸려면 새로 선택':''}</label><input type="file" id="vF" accept="video/mp4,video/webm"></div>
+  <p class="hint">현장 화면에서 소리와 함께 재생됩니다(현장 화면을 한 번 클릭해 둬야 소리가 납니다). 방송에는 설정의 "미디어를 방송에도 내보내기"를 켰을 때 소리 없이 나갑니다.</p>${foot()}`,()=>{
+    $('#mCancel').onclick=close;
+    $('#mOk').onclick=async()=>{const f=$('#vF').files[0],btn=$('#mOk');if(!f&&!it.video)return toast('영상 파일을 선택해 주세요');
+      if(f){btn.disabled=true;btn.textContent='올리는 중…';it.video=(await api('POST','/api/upload?name='+encodeURIComponent(f.name),f)).url}
+      it.title=$('#vT').value.trim()||(f?f.name.replace(/\.[^.]+$/,''):it.title)||'영상';finish(it,isNew)}});
+}
+function editTag(it){
+  const isNew=!it;it=it||{id:uid(),type:'tag',title:'',name:'',role:''};
+  modal(`<h2>🪪 이름표 자막</h2><div><label>크게 나올 글자 (이름 또는 설교 제목)</label><input id="gN" value="${h(it.name)}" placeholder="예: 홍길동 목사" autofocus></div>
+  <div><label>작게 나올 글자 (직함·본문 등)</label><input id="gR" value="${h(it.role)}" placeholder="예: 꿈을심는교회 담임 / 요한복음 3:16"></div>
+  <p class="hint">방송 화면 왼쪽 아래에만 나오고, 현장 화면에는 표시되지 않습니다.</p>${foot()}`,()=>{
+    $('#mCancel').onclick=close;$('#mOk').onclick=()=>{it.name=$('#gN').value.trim();if(!it.name)return toast('글자를 입력해 주세요');it.role=$('#gR').value.trim();it.title='이름표: '+it.name;finish(it,isNew)}});
+}
+function editTimer(it){
+  const isNew=!it;it=it||{id:uid(),type:'timer',title:'',text:'예배가 곧 시작됩니다',mode:'until',v:'11:00'};
+  modal(`<h2>⏱ 타이머·대기 화면</h2><div><label>안내 문구</label><input id="mT" value="${h(it.text)}" autofocus></div>
+  <div class="mrow"><div style="flex:1"><label>방식</label><select id="mM"><option value="until" ${it.mode==='until'?'selected':''}>정해진 시각까지 (예: 11:00)</option><option value="mins" ${it.mode==='mins'?'selected':''}>송출한 순간부터 N분</option></select></div>
+  <div style="flex:1"><label>시각(HH:MM) 또는 분</label><input id="mV" value="${h(it.v)}"></div></div>${foot()}`,()=>{
+    $('#mM').onchange=()=>$('#mV').value=$('#mM').value==='until'?'11:00':'5';
+    $('#mCancel').onclick=close;$('#mOk').onclick=()=>{it.text=$('#mT').value.trim();it.mode=$('#mM').value;it.v=$('#mV').value.trim();
+      if(it.mode==='until'?!/^\d{1,2}:\d{2}$/.test(it.v):!(+it.v>0))return toast(it.mode==='until'?'시각은 11:00 형식으로 입력해 주세요':'분은 숫자로 입력해 주세요');
+      it.title='타이머 '+(it.mode==='until'?it.v+'까지':it.v+'분');finish(it,isNew)}});
+}
+const FONTS=['','Malgun Gothic','Noto Sans KR','Pretendard','Nanum Gothic','NanumSquare','Nanum Myeongjo','Batang','Gungsuh','Gmarket Sans'];
+const LD={font:'',color:'#ffffff',align:'center',valign:'center',dim:35,weight:700,lh:1.4,ls:0,stroke:0,strokeColor:'#000000',shadow:true,boxOn:false,box:'#000000',boxOp:50,subColor:'#ffe08a',subSize:2.4,bgColor:'#000000',margin:6};
+const BD={font:'',color:'#ffffff',box:'#000000',op:62,pos:'bottom',align:'center',weight:700,lh:1.35,ls:0,stroke:0,strokeColor:'#000000',shadow:true,radius:.8,full:false,offset:5,width:90,subColor:'#ffe08a',subSize:1.7};
+function design(){
+  const s=db.settings,L=s.live=Object.assign({},LD,s.live),B=s.bc=Object.assign({},BD,s.bc);
+  const sel=(id,v,opts)=>`<select id="${id}">${opts.map(([k,n])=>`<option value="${k}" ${String(v)===String(k)?'selected':''}>${n}</option>`).join('')}</select>`;
+  const F=(lab,inner,fx=1)=>`<div style="flex:${fx};min-width:0"><label>${lab}</label>${inner}</div>`;
+  const num=(id,v,min,max,step)=>`<input id="${id}" type="number" min="${min}" max="${max}" step="${step}" value="${v}">`;
+  const col=(id,v)=>`<input id="${id}" type="color" value="${v}" style="height:38px;padding:2px">`;
+  const chk=(id,v,lab)=>`<label class="chk"><input type="checkbox" id="${id}" ${v?'checked':''}> ${lab}</label>`;
+  const font=(id,v)=>`<input id="${id}" list="fl" value="${h(v)}" placeholder="기본 고딕">`;
+  const AL=[['left','왼쪽'],['center','가운데'],['right','오른쪽']],WT=[[400,'보통'],[600,'약간 굵게'],[700,'굵게'],[900,'아주 굵게']];
+  modal(`<h2>🎨 자막 디자인</h2><datalist id="fl">${(info.fonts||[]).map(f=>`<option value="${h(f.name)}">글꼴 폴더</option>`).join('')}${FONTS.filter(Boolean).map(f=>`<option value="${f}">`).join('')}</datalist>
+  <div style="background:var(--p2);border-radius:10px;padding:10px 12px"><label>글꼴 추가 (ttf · otf · woff) — 넣은 글꼴은 방송·무대·리모컨 등 모든 기기에서 똑같이 나옵니다</label>
+  <div class="mrow"><input type="file" id="dFf" accept=".ttf,.otf,.woff,.woff2" multiple></div>
+  <p class="hint">글꼴 폴더에 있는 글꼴 ${(info.fonts||[]).length}개: ${(info.fonts||[]).map(f=>h(f.name)).join(', ')||'없음'}<br>폴더에 파일을 직접 넣어도 됩니다: ${h(info.fontDir||'')}</p></div>
+  <h3>빠른 선택</h3>
+  <div class="preset">
+    <button data-ps="basic"><b>기본</b><span>흰 글자 · 검은 박스</span></button>
+    <button data-ps="outline"><b>테두리 강조</b><span>밝은 배경·야외에서 잘 보임</span></button>
+    <button data-ps="news"><b>뉴스 자막</b><span>방송 하단 전체 띠</span></button>
+    <button data-ps="big"><b>큰 글씨</b><span>뒷자리에서도 잘 보임</span></button>
+  </div>
+  <details><summary>세부 설정 (글꼴·색·위치·테두리)</summary>
+  <h3>현장 화면 — 글자</h3>
+  <div class="mrow">${F('글꼴 (PC에 설치된 이름)',font('dLf',L.font),2)}${F('크기',num('dLs',s.liveSize,2,12,.5))}${F('굵기',sel('dLw',L.weight,WT))}${F('색',col('dLc',L.color))}</div>
+  <div class="mrow">${F('가로 정렬',sel('dLa',L.align,AL))}${F('세로 위치',sel('dLv',L.valign,[['top','위'],['center','가운데'],['bottom','아래']]))}${F('줄 간격',num('dLh',L.lh,1,2.5,.05))}${F('자간',num('dLk',L.ls,-.1,.5,.01))}${F('좌우 여백 %',num('dLm',L.margin,0,25,1))}</div>
+  <div class="mrow">${F('테두리 두께 (0=없음)',num('dLt',L.stroke,0,10,.5))}${F('테두리 색',col('dLtc',L.strokeColor))}${F('장절·출처 색',col('dLuc',L.subColor))}${F('장절·출처 크기',num('dLus',L.subSize,1,5,.1))}</div>
+  ${chk('dLsh',L.shadow,'글자 그림자')}
+  <h3 style="margin-top:6px">현장 화면 — 배경</h3>
+  <div class="mrow">${F('배경 색 (배경 이미지·영상이 없을 때)',col('dLbg',L.bgColor))}${F('배경 어둡게 0~90',num('dLd',L.dim,0,90,5))}${F('글자 뒤 박스 색',col('dLb',L.box))}${F('박스 진하기',num('dLbo',L.boxOp,0,100,5))}</div>
+  ${chk('dLbx',L.boxOn,'글자 뒤에 박스 넣기 (밝은 배경에서 잘 보이게)')}
+  <p class="hint">배경 이미지·영상은 ⚙ 설정에서 전체 공통으로, 순서 항목의 🖼 버튼으로 항목별(찬양·말씀마다 다르게)로 지정합니다.</p>
+  <h3 style="margin-top:6px">방송 자막</h3>
+  <div class="mrow">${F('글꼴',font('dBf',B.font),2)}${F('크기',num('dBs',s.bcSize,1.5,7,.2))}${F('굵기',sel('dBw',B.weight,WT))}${F('색',col('dBc',B.color))}</div>
+  <div class="mrow">${F('위치',sel('dBp',B.pos,[['bottom','화면 아래'],['top','화면 위']]))}${F('가장자리에서 거리 %',num('dBof',B.offset,0,40,1))}${F('정렬',sel('dBa',B.align,AL))}${F('자막 폭 %',num('dBwd',B.width,40,100,5))}${F('줄 간격',num('dBh',B.lh,1,2.5,.05))}</div>
+  <div class="mrow">${F('박스 색',col('dBx',B.box))}${F('박스 진하기',num('dBo',B.op,0,100,5))}${F('모서리 둥글기',num('dBr',B.radius,0,3,.1))}${F('테두리 두께',num('dBt',B.stroke,0,10,.5))}${F('테두리 색',col('dBtc',B.strokeColor))}</div>
+  <div class="mrow">${F('장절·출처 색',col('dBuc',B.subColor))}${F('장절·출처 크기',num('dBus',B.subSize,1,4,.1))}<div style="flex:2"></div></div>
+  ${chk('dBb',s.bcBox,'방송 자막에 박스 넣기')}${chk('dBfl',B.full,'박스를 화면 폭 전체 띠로 (뉴스 자막 스타일)')}${chk('dBsh',B.shadow,'글자 그림자')}
+  </details>
+  <p class="hint">'적용'을 누르면 오른쪽 미리보기에 바로 반영됩니다. 창을 연 채로 값을 바꿔 가며 확인하세요.</p>
+  <div class="mrow end"><button id="dReset" style="margin-right:auto">기본값으로</button><button id="mCancel">닫기</button><button id="mOk" class="pri">적용</button></div>`,()=>{
+    $('#mCancel').onclick=close;
+    const PS={basic:{},
+      outline:{live:{stroke:3,boxOn:false,dim:45,shadow:true},bc:{stroke:2.5,op:0},bcBox:false},
+      news:{bc:{full:true,radius:0,op:88,box:'#101828',offset:0,align:'center',width:100},bcBox:true},
+      big:{liveSize:8,bcSize:4.2,live:{weight:900},bc:{weight:900}}};
+    $$('.preset button').forEach(b=>b.onclick=()=>{const q=PS[b.dataset.ps];
+      s.live={...LD,...(q.live||{})};s.bc={...BD,...(q.bc||{})};s.liveSize=q.liveSize||6;s.bcSize=q.bcSize||3.4;s.bcBox=q.bcBox!==undefined?q.bcBox:true;
+      commit();design();toast(b.querySelector('b').textContent+' 모양을 적용했습니다')});
+    $('#dFf').onchange=async e=>{let last='';for(const f of e.target.files){const r=await api('POST','/api/font?name='+encodeURIComponent(f.name),f);if(r.error)return toast(r.error);last=r.name}info=await api('GET','/api/info');design();toast(`글꼴을 추가했습니다. 글꼴 칸에서 '${last}'을(를) 고르세요`)};
+    $('#dReset').onclick=()=>{s.live={...LD};s.bc={...BD};s.liveSize=6;s.bcSize=3.4;s.bcBox=true;commit();design();toast('기본값으로 되돌렸습니다')};
+    $('#mOk').onclick=()=>{const v=id=>$('#'+id).value,n=id=>+$('#'+id).value||0,c=id=>$('#'+id).checked;
+      Object.assign(L,{font:v('dLf').trim(),color:v('dLc'),weight:n('dLw'),align:v('dLa'),valign:v('dLv'),lh:n('dLh')||1.4,ls:n('dLk'),margin:n('dLm'),stroke:n('dLt'),strokeColor:v('dLtc'),subColor:v('dLuc'),subSize:n('dLus')||2.4,shadow:c('dLsh'),bgColor:v('dLbg'),dim:n('dLd'),box:v('dLb'),boxOp:n('dLbo'),boxOn:c('dLbx')});
+      Object.assign(B,{font:v('dBf').trim(),color:v('dBc'),weight:n('dBw'),pos:v('dBp'),offset:n('dBof'),align:v('dBa'),width:n('dBwd')||90,lh:n('dBh')||1.35,box:v('dBx'),op:n('dBo'),radius:n('dBr'),stroke:n('dBt'),strokeColor:v('dBtc'),subColor:v('dBuc'),subSize:n('dBus')||1.7,full:c('dBfl'),shadow:c('dBsh')});
+      s.liveSize=n('dLs')||6;s.bcSize=n('dBs')||3.4;s.bcBox=c('dBb');commit();toast('적용했습니다')}});
+}
+async function obsPanel(){
+  modal(`<h2>🔴 방송 준비</h2><div id="oB" class="hint">OBS에 연결하는 중…</div>`);
+  const cfgBox=()=>{const o=db.settings.obs||{};return `<div><label>OBS가 있는 PC 주소 · 포트 · 비밀번호</label><div class="mrow">
+    <input id="oh" placeholder="같은 PC면 localhost" value="${h(o.host||'localhost')}"><input id="op" placeholder="4455" value="${h(o.port||4455)}" style="width:90px"><input id="ow" type="password" placeholder="OBS 비밀번호" value="${h(o.pw||'')}"></div></div>
+    <div class="mrow end"><button id="oSave" class="pri">저장하고 연결</button></div>`};
+  const bindCfg=()=>{const b=$('#oSave');if(b)b.onclick=()=>{db.settings.obs={host:$('#oh').value.trim()||'localhost',port:+$('#op').value||4455,pw:$('#ow').value};commit();$('#oB').innerHTML='<p class="hint">연결하는 중…</p>';setTimeout(draw,1200)}};
+  async function draw(){
+    const r=await api('GET','/api/obs/status');
+    if(r.error){
+      $('#oB').innerHTML=`<p style="color:var(--ylw)">${h(r.error)}</p>
+      <p class="hint">OBS를 켜고 <b>도구 → WebSocket 서버 설정 → 서버 사용 체크</b> 후 아래를 입력하세요.</p>${cfgBox()}
+      <div class="mrow end"><button id="oRetry">다시 시도</button><button id="mCancel">닫기</button></div>`;
+      bindCfg();$('#mCancel').onclick=close;$('#oRetry').onclick=()=>{$('#oB').innerHTML='<p class="hint">연결하는 중…</p>';draw()};return}
+    $('#oB').innerHTML=`<p style="color:#2fbf71">● OBS에 연결되었습니다 · 지금 장면: ${h(r.current||'')}</p>
+    <div><label>OBS에 넣을 자막 주소</label><code style="display:block;background:#101216;padding:7px 9px;border-radius:7px;font-size:12px">${h(r.url)}</code></div>
+    <div><label>자막을 넣을 장면 (카메라 화면 위에 자막이 겹쳐집니다)</label>
+      <div class="pick" style="max-height:170px">${r.scenes.map((n,i)=>`<label class="chk" style="padding:7px 10px"><input type="checkbox" class="osc" value="${h(n)}" ${i===0?'checked':''}> ${h(n)}</label>`).join('')||'<div style="color:var(--m)">장면이 없습니다</div>'}</div></div>
+    <div class="mrow"><div style="flex:1"><label>장면을 새로 만들어서 넣기 (비우면 안 만듦)</label><input id="oNew" placeholder="예: 예배"></div>
+      <button id="oGo" class="pri" style="align-self:flex-end;padding:9px 18px">자막 넣기</button></div>
+    <div id="oLog"></div>
+    <div style="border-top:1px solid var(--line);margin-top:6px;padding-top:10px">
+      <label>유튜브 송출 — ${r.streaming?'<b style="color:#e5484d">● 지금 송출 중</b>':'대기 중'} (송출 키는 OBS 설정에 넣어 두세요)</label>
+      <div class="mrow"><button id="oStream" class="${r.streaming?'on':''}" style="flex:1">${r.streaming?'방송 중지':'방송 시작'}</button><button id="oRef">새로고침</button><button id="mCancel">닫기</button></div></div>`;
+    $('#mCancel').onclick=close;$('#oRef').onclick=draw;
+    $('#oGo').onclick=async e=>{const b=e.currentTarget;b.disabled=true;b.textContent='넣는 중…';
+      const res=await api('POST','/api/obs/setup',{use:$$('.osc').filter(x=>x.checked).map(x=>x.value),make:$('#oNew').value.trim()?[$('#oNew').value.trim()]:[]});
+      b.disabled=false;b.textContent='자막 넣기';
+      if(res.error)return $('#oLog').innerHTML=`<p style="color:var(--ylw)">${h(res.error)}</p>`;
+      const done=res.log.map(h).join('<br>');await draw();
+      $('#oLog').innerHTML=`<p class="hint" style="color:#2fbf71">${done}<br>OBS에서 자막이 카메라 위에 오도록 소스 순서를 확인해 주세요.</p>`};
+    let armed=false;
+    $('#oStream').onclick=async e=>{const b=e.currentTarget;
+      if(r.streaming){const x=await api('POST','/api/obs/stream',{on:false});return x.error?toast(x.error):(toast('방송을 중지했습니다'),draw())}
+      if(!armed){armed=true;b.textContent='정말 송출을 시작할까요? 한 번 더 누르세요';b.classList.add('on');return}
+      const x=await api('POST','/api/obs/stream',{on:true});x.error?toast(x.error):(toast('방송을 시작했습니다'),draw())};
+  }
+  draw();
+}
+function itemBg(it){
+  modal(`<h2>🖼 '${h(title(it))}' 배경</h2><p class="hint">이 순서에서만 쓸 현장 배경(이미지 또는 mp4)입니다. 지정하지 않으면 전체 공통 배경이 나옵니다. ${it.bg?'· 현재 지정됨':''}</p>
+  <input type="file" id="iB" accept="image/*,video/mp4,video/webm"><div class="mrow end"><button id="iX" style="margin-right:auto">이 순서 배경 해제</button><button id="mCancel">닫기</button></div>`,()=>{
+    $('#mCancel').onclick=close;$('#iX').onclick=()=>{delete it.bg;close();commit()};
+    $('#iB').onchange=async e=>{const f=e.target.files[0];if(!f)return;it.bg=(await api('POST','/api/upload?name='+encodeURIComponent(f.name),f)).url;close();commit();toast('배경을 지정했습니다')}});
+}
+function printPlan(){if(!plan)return;const w=window.open('','_blank');if(!w)return toast('팝업이 차단되었습니다');
+  w.document.write(`<title>${h(plan.name)}</title><style>body{font:14px "Malgun Gothic",sans-serif;padding:24px}h1{font-size:20px}td,th{border:1px solid #999;padding:6px 10px;text-align:left;vertical-align:top}table{border-collapse:collapse;width:100%}</style><h1>${h(plan.name)}</h1><table><tr><th>#</th><th>순서</th><th>첫 화면</th><th>장수</th></tr>${plan.items.map((it,i)=>{const ss=slidesOf(it);return `<tr><td>${i+1}</td><td>${ICON[it.type]} ${h(title(it))}</td><td>${h((ss[0]?.text||'').replace(/\n/g,' / '))}</td><td>${ss.length}</td></tr>`}).join('')}</table>`);w.document.close();w.print()}
+async function pptText(file){
+  const z=await JSZip.loadAsync(file),num=n=>+n.match(/(\d+)\.xml$/)[1];
+  const names=Object.keys(z.files).filter(n=>/^ppt\/slides\/slide\d+\.xml$/.test(n)).sort((a,b)=>num(a)-num(b)),out=[];
+  const dec=s=>s.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&amp;/g,'&');
+  for(const n of names){const xml=(await z.file(n).async('string')).replace(/<a:br\s*\/?>(<\/a:br>)?/g,'<a:t>\n</a:t>');
+    const ps=[...xml.matchAll(/<a:p[ >][\s\S]*?<\/a:p>/g)].map(m=>[...m[0].matchAll(/<a:t>([^<]*)<\/a:t>/g)].map(t=>dec(t[1])).join('').trim()).filter(Boolean);
+    if(ps.length)out.push(ps.join('\n'))}
+  return out;
+}
+const EDIT={song:editSong,bible:editBible,text:editText,slides:editSlides,ppt:editSlides,video:editVideo,tag:editTag,timer:editTimer};
+
+function newPlan(){
+  const d=new Date(),ds=`${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`;
+  modal(`<h2>새 예배순서</h2><div><label>이름</label><input id="nN" value="${ds} 주일예배" autofocus></div>
+  <div><label>템플릿</label><select id="nT"><option value="">빈 순서로 시작</option>${db.templates.map(t=>`<option value="${t.id}">${h(t.name)} (${t.items.length}개 순서)</option>`).join('')}</select></div>
+  <div class="mrow end"><button id="nDel" style="margin-right:auto">선택한 템플릿 삭제</button><button id="mCancel">취소</button><button id="mOk" class="pri">만들기</button></div>`,()=>{
+    $('#nT').onchange=()=>{const t=db.templates.find(t=>t.id===$('#nT').value);if(t)$('#nN').value=ds+' '+t.name};
+    $('#nDel').onclick=()=>{const v=$('#nT').value;if(!v)return;db.templates=db.templates.filter(t=>t.id!==v);close();commit();toast('템플릿을 삭제했습니다')};
+    $('#mCancel').onclick=close;
+    $('#mOk').onclick=()=>{const t=db.templates.find(t=>t.id===$('#nT').value);
+      plan={id:uid(),name:$('#nN').value.trim()||ds,items:t?JSON.parse(JSON.stringify(t.items)).map(i=>({...i,id:uid()})):[]};db.plans.unshift(plan);sel=null;localStorage.plan=plan.id;close();commit(true)}});
+}
+function ask(msg,ok,val){modal(`<h2>${h(msg)}</h2>${val!=null?`<input id="aV" value="${h(val)}" autofocus>`:''}<div class="mrow end"><button id="mCancel">취소</button><button id="mOk" class="pri">확인</button></div>`,()=>{$('#mCancel').onclick=close;$('#mOk').onclick=()=>{const v=$('#aV')?.value;close();ok(v)}})}
+function settings(){
+  const s=db.settings;
+  modal(`<h2>⚙ 설정</h2>
+  <div class="mrow"><div style="flex:1"><label>가사 한 화면 줄 수</label><select id="oL">${[1,2,3,4].map(n=>`<option ${s.lines==n?'selected':''}>${n}</option>`).join('')}</select></div>
+  <div style="flex:1"><label>긴 말씀 자동 나누기 (한 화면 최대 글자 수 · 0이면 안 나눔)</label><input id="oV" type="number" min="0" max="300" step="5" value="${s.verseMax??60}"></div>
+  <div style="flex:1"><label>화면 전환</label><select id="oD">${[[0,'즉시'],[200,'부드럽게 (0.2초)'],[500,'느리게 (0.5초)']].map(([v,n])=>`<option value="${v}" ${(s.fade??200)==v?'selected':''}>${n}</option>`).join('')}</select></div></div>
+  <div><label>현장 배경 — 모든 순서에 공통으로 깔립니다 (이미지 또는 mp4) ${s.bg?'· 현재 등록됨':''}</label><div class="mrow"><input type="file" id="oG" accept="image/*,video/mp4,video/webm"><button id="oGx">배경 없애기</button></div></div>
+  <div><label>성경 번역본</label>
+    <div class="pick" style="max-height:120px">${(info.bibles||[]).map(x=>`<div><span>${h(x.name)} <span style="color:var(--m)">${x.verses.toLocaleString()}절</span></span>${x.name==='개역한글'?'<span style="color:var(--m);font-size:12px">기본 제공</span>':`<button class="ghost" data-brm="${h(x.name)}">삭제</button>`}</div>`).join('')||'<div style="color:var(--m)">없음</div>'}</div>
+    <div class="mrow" style="margin-top:6px"><input type="file" id="oF" accept=".txt"></div>
+    <p class="hint">txt 파일을 넣으면 파일 이름이 번역본 이름이 됩니다. 한 줄에 "창1:1 태초에…" 형식이어야 합니다.<br>개역개정·새번역은 대한성서공회 저작권이라 교회가 사용 허락을 받은 파일만 넣어 주세요.</p></div>
+  <details><summary>고급 설정 (글자 크기 · 비밀번호 · 스트림덱 · 백업)</summary>
+  <div class="mrow"><div style="flex:1"><label>현장 글자 크기</label><input id="oS" type="number" step="0.5" min="2" max="12" value="${s.liveSize}"></div>
+  <div style="flex:1"><label>방송 글자 크기</label><input id="oB" type="number" step="0.2" min="1.5" max="7" value="${s.bcSize}"></div></div>
+  <label class="chk"><input type="checkbox" id="oX" ${s.bcBox?'checked':''}> 방송 자막에 반투명 검은 박스 넣기</label>
+  <label class="chk"><input type="checkbox" id="oI" ${s.bcImages?'checked':''}> PPT 이미지·영상 같은 미디어를 방송에도 전체 화면으로 내보내기</label>
+  <div class="mrow"><div style="flex:1"><label>리모컨 비밀번호 (비우면 사용 안 함 · 이 PC는 묻지 않음)</label><input id="oP" value="${h(s.pin||'')}" ${info.local?'':'disabled'}></div></div>
+  <div><label>OBS 장면 자동 전환 — OBS의 도구 → WebSocket 서버 설정에서 켠 뒤 입력 ${info.obsSupported?(info.obs?'· 연결됨':''):'· Node.js 22 이상 필요'}</label><div class="mrow"><input id="oH" placeholder="OBS PC 주소 (같은 PC면 localhost)" value="${h(s.obs?.host||'')}" ${info.local?'':'disabled'}><input id="oPo" placeholder="4455" value="${h(s.obs?.port||'')}" style="width:90px" ${info.local?'':'disabled'}><input id="oPw" type="password" placeholder="OBS 비밀번호" value="${h(s.obs?.pw||'')}" ${info.local?'':'disabled'}></div></div>
+  <div><label>스트림덱 · 물리 버튼 (Bitfocus Companion 등) — 아래 주소를 버튼에 걸면 됩니다</label>
+    <div class="pick" style="max-height:130px;font-size:12px">${[['다음','/api/next'],['이전','/api/prev'],['3번 슬라이드로','/api/go/3'],['블랙 켜고 끄기','/api/blank'],['자막 끄고 켜기','/api/clear']].map(([n,u2])=>`<div style="cursor:default"><span>${n}</span><code style="color:var(--m)">http://localhost:${info.port}${u2}</code></div>`).join('')}</div>
+    <p class="hint">Companion의 'Generic HTTP' 모듈에서 GET으로 호출하세요. 다른 PC에서 쓸 때는 localhost 대신 ${h((info.ips||[])[0]||'')}를 쓰고, 비밀번호를 걸었다면 주소 끝에 ?pin=비밀번호를 붙입니다.</p></div>
+  <div><label>백업 · 인쇄</label><div class="mrow"><a href="/api/db" download="자막기-백업.json"><button type="button">전체 내보내기</button></a><button id="oImp">백업 파일 가져오기</button><button id="oPrt">예배순서 인쇄</button><input type="file" id="oIF" accept=".json" hidden></div></div>
+  </details>
+  <p class="hint">데이터 폴더: ${h(info.dataDir||'')}<br>팀 공유: config.json의 dataDir을 구글 드라이브 동기화 폴더로 지정하면 팀원 PC와 찬양·예배순서가 공유됩니다.</p>
+  <div class="mrow end"><button id="mCancel">닫기</button><button id="mOk" class="pri">저장</button></div>`,()=>{
+    $('#oGx').onclick=()=>{s.bg='';commit();toast('배경을 없앴습니다')};
+    $('#oG').onchange=async e=>{const f=e.target.files[0];if(!f)return;const r=await api('POST','/api/upload?name='+encodeURIComponent(f.name),f);s.bg=r.url;commit();toast('배경을 적용했습니다')};
+    $('#oF').onchange=async e=>{const f=e.target.files[0];if(!f)return;const r=await api('POST','/api/bible?name='+encodeURIComponent(f.name),f);
+      if(r.error)return toast(r.error);info=await api('GET','/api/info');close();settings();toast(`'${r.name}' ${r.verses.toLocaleString()}절을 등록했습니다`)};
+    $('#mbox').querySelectorAll('[data-brm]').forEach(b=>b.onclick=async()=>{await api('DELETE','/api/bible?name='+encodeURIComponent(b.dataset.brm));info=await api('GET','/api/info');close();settings();toast('삭제했습니다')});
+    $('#oImp').onclick=()=>$('#oIF').click();$('#oPrt').onclick=()=>{close();printPlan()};
+    $('#oIF').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(!d.plans||!d.settings)throw 0;db=d;plan=db.plans[0]||null;close();commit(true);toast('가져왔습니다')}catch{toast('백업 파일이 아닙니다')}};
+    $('#mCancel').onclick=close;
+    $('#mOk').onclick=()=>{s.lines=+$('#oL').value;s.liveSize=+$('#oS').value||6;s.bcSize=+$('#oB').value||3.4;s.bcBox=$('#oX').checked;s.bcImages=$('#oI').checked;s.verseMax=Math.max(0,+$('#oV').value||0);s.fade=+$('#oD').value;if(info.local){s.pin=$('#oP').value.trim();const hst=$('#oH').value.trim();s.obs=hst?{host:hst,port:+$('#oPo').value||4455,pw:$('#oPw').value}:undefined}close();commit()}});
+}
+
+/* ---------- 이벤트 ---------- */
+const lost=v=>$('#conn').style.display=v?'block':'none';
+const go=b=>api('POST','/api/go',b).catch(()=>lost(true)),flag=b=>api('POST','/api/flag',b).catch(()=>lost(true));
+$('#mid').onclick=e=>{const ed=e.target.dataset.edit;if(ed){const it=plan.items.find(i=>i.id===ed);return EDIT[it.type](it)}const s=e.target.closest('.sl');if(s)go({index:+s.dataset.i})};
+$('#items').onclick=e=>{const row=e.target.closest('.item');if(!row)return;const i=plan.items.findIndex(x=>x.id===row.dataset.id),it=plan.items[i],a=e.target.dataset.a;sel=it.id;
+  if(a==='edit')return EDIT[it.type](it);
+  if(a==='bg')return itemBg(it);
+  if(a==='scene')return ask('이 순서로 넘어갈 때 전환할 OBS 장면 이름 (비우면 해제)',v=>{it.scene=v.trim()||undefined;commit()},it.scene||'');
+  if(a==='del')return ask(`'${title(it)}' 순서를 삭제할까요?`,()=>{plan.items.splice(i,1);commit()});
+  if(a==='up'&&i>0){plan.items.splice(i-1,0,plan.items.splice(i,1)[0]);return commit()}
+  if(a==='down'&&i<plan.items.length-1){plan.items.splice(i+1,0,plan.items.splice(i,1)[0]);return commit()}
+  render();$('#g-'+it.id)?.scrollIntoView({behavior:'smooth',block:'start'})};
+$$('[data-add]').forEach(b=>b.onclick=()=>plan?EDIT[b.dataset.add]():toast('먼저 예배순서를 만들어 주세요'));
+$('#plan').onchange=e=>{plan=db.plans.find(p=>p.id===e.target.value);sel=null;localStorage.plan=plan.id;commit(true)};
+$('#newPlan').onclick=newPlan;
+$('#renPlan').onclick=()=>plan&&ask('예배순서 이름',v=>{if(v.trim()){plan.name=v.trim();commit()}},plan.name);
+$('#delPlan').onclick=()=>plan&&ask(`'${plan.name}' 예배순서를 삭제할까요?`,()=>{db.plans=db.plans.filter(p=>p!==plan);plan=db.plans[0]||null;commit(true)});
+$('#tplSave').onclick=()=>plan&&ask('템플릿 이름',v=>{if(!v.trim())return;db.templates.push({id:uid(),name:v.trim(),items:plan.items.map(i=>i.type==='song'?{id:uid(),type:'song',title:i.title||'찬양',songId:null}:i.type==='bible'?{id:uid(),type:'bible',title:'성경봉독',label:'',text:''}:JSON.parse(JSON.stringify(i)))});commit();toast('템플릿으로 저장했습니다 (찬양·말씀은 빈 칸으로 저장)')},plan.name.replace(/^[\d.\s-]+/,''));
+$('#settings').onclick=settings;$('#design').onclick=design;$('#undo').onclick=undo;$('#obs').onclick=obsPanel;
+$('#mid').ondblclick=e=>{const s=e.target.closest('.sl');if(!s)return;const it=plan.items.find(i=>i.id===deck[+s.dataset.i]?.itemId);if(it)EDIT[it.type](it)};
+let dragId=null;
+$('#items').ondragstart=e=>{dragId=e.target.closest('.item')?.dataset.id};
+$('#items').ondragover=e=>{if(dragId)e.preventDefault()};
+$('#items').ondrop=e=>{e.preventDefault();const to=e.target.closest('.item')?.dataset.id;if(!dragId||!to||to===dragId)return;const a=plan.items.findIndex(x=>x.id===dragId),it=plan.items.splice(a,1)[0],b=plan.items.findIndex(x=>x.id===to);plan.items.splice(a<=b?b+1:b,0,it);dragId=null;commit()};
+$('#next').onclick=()=>go({delta:1});$('#prev').onclick=()=>go({delta:-1});
+$('#blank').onclick=()=>flag({blank:'toggle'});$('#clear').onclick=()=>flag({clear:'toggle'});
+addEventListener('keydown',e=>{
+  if(e.key==='Escape')return close();
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)&&!$('#modal').classList.contains('open')){e.preventDefault();return undo()}
+  if($('#modal').classList.contains('open')||/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;
+  const k=e.key;
+  if(k==='ArrowRight'||k===' '||k==='PageDown'||k==='ArrowDown'){e.preventDefault();go({delta:1})}
+  else if(k==='ArrowLeft'||k==='PageUp'||k==='ArrowUp'){e.preventDefault();go({delta:-1})}
+  else if(k==='b'||k==='B'||k==='ㅠ')flag({blank:'toggle'});
+  else if(k==='c'||k==='C'||k==='ㅊ')flag({clear:'toggle'});
+  else if(/^[1-9]$/.test(k)){const id=deck[live.index]?.itemId||sel,secs=deck.map((s,i)=>s.itemId===id&&s.label?i:-1).filter(i=>i>=0);if(secs[+k-1]!=null)go({index:secs[+k-1]})}
+});
+
+/* ---------- 시작 ---------- */
+async function loadDb(keep){db=await api('GET','/api/db');lastSnap=JSON.stringify(db);plan=db.plans.find(p=>p.id===(keep&&plan?plan.id:localStorage.plan))||db.plans[0]||null;build();render()}
+(async()=>{
+  try{if(location.protocol==='file:')throw 0;info=await api('GET','/api/info');await loadDb()}
+  catch(e){document.querySelector('main').innerHTML='<div style="grid-column:1/-1;padding:60px 24px;text-align:center;font-size:17px;line-height:2"><b style="color:#ffd166;font-size:22px">자막기 서버가 실행되지 않았습니다</b><br>이 파일(index.html)을 직접 열면 동작하지 않습니다.<br>1. Node.js 설치 (nodejs.org, LTS)<br>2. jamakgi 폴더의 <b>start.bat</b> 더블클릭 → 검은 창을 켜 둔 채로<br>3. 브라우저 주소창에 <b>http://localhost:4000</b> 입력</div>';return}
+  const cur=await api('GET','/api/deck');if(JSON.stringify(cur.deck)!==JSON.stringify(deck))api('POST','/api/deck',{deck,reset:true});
+  const host=`http://${info.ips[0]||'localhost'}:${info.port}`;
+  $('#urls').innerHTML=[['방송(OBS)','/broadcast'],['현장','/live'],['무대','/stage'],['리모컨','/remote']].map(([n,p])=>`<div><span>${n}</span><code>${host+p}</code><button class="ghost" data-c="${host+p}">복사</button><a href="${p}" target="_blank"><button class="ghost">열기</button></a></div>`).join('');
+  $('#urls').onclick=e=>{const c=e.target.dataset.c;if(c)navigator.clipboard?.writeText(c).then(()=>toast('주소를 복사했습니다'),()=>toast(c))};
+  const es=new EventSource('/events?role=control');es.onerror=()=>lost(true);es.onopen=()=>lost(false);
+  es.addEventListener('state',e=>{const p=live.index;live=JSON.parse(e.data);render();if(p!==live.index)$('.sl.on')?.scrollIntoView({behavior:'smooth',block:'nearest'})});
+  es.addEventListener('db',e=>{if(JSON.parse(e.data).from!==CID&&!$('#modal').classList.contains('open'))loadDb(true)});
+  scalePv();
+})();
+</script></body></html>

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>자막 리모컨</title>
+<style>
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+body{background:#14161a;color:#e8eaee;font-family:"Pretendard","Noto Sans KR","Malgun Gothic",sans-serif;height:100dvh;display:flex;flex-direction:column;padding:12px;gap:10px;word-break:keep-all}
+.card{background:#1e2127;border-radius:14px;padding:14px;white-space:pre-line;text-align:center}
+#cur{font-size:22px;font-weight:700;min-height:110px;display:flex;align-items:center;justify-content:center;border:2px solid #e5484d}
+#next{font-size:16px;color:#9aa3b2;min-height:64px;display:flex;align-items:center;justify-content:center}
+small{color:#7c8594;font-size:12px}
+#list{flex:1;overflow:auto;border-radius:14px;background:#1e2127}
+#list div{padding:10px 14px;border-bottom:1px solid #2a2e36;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#b9c0cc}
+#list div.h{background:#262a32;color:#7fb0ff;font-weight:700;font-size:12px}
+#list div.on{background:#3a1d20;color:#fff}
+.row{display:flex;gap:10px}
+button{flex:1;border:0;border-radius:14px;font:inherit;font-weight:700;color:#fff;background:#2c313a;padding:14px;font-size:15px}
+button.on{background:#e5484d}
+.nav button{font-size:26px;padding:26px 0}
+#nx{flex:2;background:#3b82f6}
+</style></head><body>
+<div><small id="pos">현재</small><div class="card" id="cur"></div></div>
+<div><small>다음</small><div class="card" id="next"></div></div>
+<div id="list"></div>
+<div class="row"><button id="bk">블랙</button><button id="cl">자막 끄기</button></div>
+<div class="row nav"><button id="pv">◀</button><button id="nx">다음 ▶</button></div>
+<script>
+const $=s=>document.querySelector(s),post=async(u,b)=>{const r=await fetch(u,{method:'POST',headers:{'x-pin':localStorage.pin||''},body:JSON.stringify(b)});if(r.status===401){const v=prompt('비밀번호를 입력하세요');if(v!=null){localStorage.pin=v;return post(u,b)}}};
+let rev=-1,deck=[];
+function list(i){let h='',it=null;deck.forEach((s,k)=>{if(s.itemId!==it){it=s.itemId;h+=`<div class="h">${esc(s.item||'')}</div>`}h+=`<div data-i="${k}" class="${k===i?'on':''}">${(s.label?'['+esc(s.label)+'] ':'')+esc(D(s).replace(/\n/g,' / '))}</div>`});$('#list').innerHTML=h;$('#list .on')?.scrollIntoView({block:'center'})}
+const D=s=>s.text||(s.video?'[영상]':s.img?'[이미지]':s.timer?'[타이머]':'');
+const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+async function render(s){
+  $('#cur').textContent=s.cur?(s.cur.head?s.cur.head+'\n':'')+D(s.cur):'—';$('#next').textContent=s.next?D(s.next):'—';
+  $('#pos').textContent=`현재 ${s.count?s.index+1:0}/${s.count}`+(s.cur?' · '+(s.cur.item||''):'');
+  $('#bk').classList.toggle('on',s.blank);$('#cl').classList.toggle('on',s.clear);
+  if(s.rev!==rev){rev=s.rev;deck=(await(await fetch('/api/deck')).json()).deck}
+  list(s.index);
+}
+const es=new EventSource('/events?role=remote');es.addEventListener('state',e=>render(JSON.parse(e.data)));es.onerror=()=>{$('#pos').textContent='⚠ 연결 끊김';$('#pos').style.color='#e5484d'};es.onopen=()=>$('#pos').style.color='';
+$('#nx').onclick=()=>post('/api/go',{delta:1});$('#pv').onclick=()=>post('/api/go',{delta:-1});
+$('#bk').onclick=()=>post('/api/flag',{blank:'toggle'});$('#cl').onclick=()=>post('/api/flag',{clear:'toggle'});
+$('#list').onclick=e=>{const i=e.target.dataset.i;if(i!=null)post('/api/go',{index:+i})};
+</script></body></html>

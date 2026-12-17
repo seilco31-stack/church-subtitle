@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>자막 출력</title>
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;color:#fff;word-break:keep-all}
+body{background:#000}
+body.broadcast{background:transparent}
+.fade{transition:opacity var(--f,.2s)}
+#text .bd{font-size:.72em;font-weight:600;margin-top:.25em}
+.hide{opacity:0}
+#bg{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}
+#dim{position:fixed;inset:0}
+#img,#vid{position:fixed;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+#box{position:fixed;inset:8vh 6vw 14vh;display:flex;align-items:center;justify-content:center;text-align:center}
+#text{white-space:pre-line;font-weight:700;line-height:1.4;text-shadow:0 .15vw .6vw rgba(0,0,0,.8)}
+#sub{position:fixed;left:0;right:0;bottom:5vh;text-align:center;font-size:2.4vw;font-weight:600;color:#ffe08a;text-shadow:0 .1vw .4vw rgba(0,0,0,.8)}
+#black{position:fixed;inset:0;background:#000}
+.broadcast #box{inset:auto 5vw 5vh;height:26vh;align-items:flex-end}
+.broadcast #wrap{display:inline-block;max-width:100%;padding:1.2vw 2.4vw;border-radius:.8vw}
+.broadcast #text{line-height:1.35;text-shadow:0 0 .35vw #000,0 .15vw .3vw #000}
+.broadcast #sub{position:static;font-size:1.7vw;margin-top:.4vw;text-shadow:0 0 .3vw #000}
+.broadcast #img,.broadcast #vid{background:transparent}
+.broadcast #wrap.tag{text-align:left;border-radius:0 .8vw .8vw 0;border-left:.6vw solid #ffd166;padding:1vw 2.6vw 1vw 1.6vw}
+.broadcast #wrap.tag #sub{color:#ffd166;font-size:1.9vw;margin-top:.1vw}
+.stage #box{inset:9vh 4vw 42vh}
+.stage #nextbox{position:fixed;inset:62vh 4vw 4vh;display:flex;align-items:center;justify-content:center;text-align:center;border-top:.2vw solid #333;color:#8fb7ff}
+.stage #next{white-space:pre-line;font-weight:600;line-height:1.35}
+.stage #top{position:fixed;top:1.5vh;left:4vw;right:4vw;display:flex;justify-content:space-between;font-size:2.6vw;font-weight:700;color:#9aa}
+.stage #clock{color:#7dffa0;font-variant-numeric:tabular-nums}
+.stage #tag{position:fixed;top:63.5vh;left:4vw;font-size:1.6vw;color:#667}
+</style></head><body>
+<script>
+const mode=location.pathname.slice(1)||'live',PV=new URLSearchParams(location.search).has('pv');document.body.className=mode;
+const BASE='"Pretendard","Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif';
+const E=(t,id,p)=>{const e=document.createElement(t);e.id=id;(p||document.body).appendChild(e);return e};
+let bgEl=null,bgUrl=null;
+const dim=mode==='live'?E('div','dim'):null;
+const img=E('img','img');img.className='fade hide';
+const vid=E('video','vid');vid.className='fade hide';vid.playsInline=true;
+const box=E('div','box');box.className='fade';const wrap=E('div','wrap',box);const text=E('div','text',wrap);const sub=E('div','sub',mode==='broadcast'?wrap:document.body);
+let next,item,clock;
+if(mode==='stage'){const top_=E('div','top');item=E('span','item',top_);clock=E('span','clock',top_);E('div','tag').textContent='다음';const nb=E('div','nextbox');next=E('div','next',nb);
+  setInterval(()=>clock.textContent=new Date().toTimeString().slice(0,8),500)}
+const black=E('div','black');black.className='fade hide';
+const FX={left:'flex-start',center:'center',right:'flex-end',top:'flex-start',bottom:'flex-end'};
+const rgba=(hex,op)=>{const n=parseInt((hex||'#000000').slice(1),16);return `rgba(${n>>16&255},${n>>8&255},${n&255},${op/100})`};
+const desc=c=>c.text||(c.video?'[영상]':c.img?'[이미지]':c.timer?'[타이머]':'');
+function fit(el,holder,base,min){let s=base;el.style.fontSize=s+'vw';while(s>min&&(el.offsetHeight>holder.clientHeight||el.scrollWidth>holder.clientWidth)){s-=.15;el.style.fontSize=s+'vw'}}
+function setBg(url){if(url===bgUrl)return;bgUrl=url;if(bgEl)bgEl.remove();bgEl=null;if(!url)return;
+  if(/\.(mp4|webm)$/i.test(url)){bgEl=document.createElement('video');bgEl.muted=true;bgEl.loop=true;bgEl.autoplay=true;bgEl.playsInline=true}else bgEl=document.createElement('img');
+  bgEl.id='bg';bgEl.src=url;document.body.prepend(bgEl)}
+const LD={font:'',color:'#ffffff',align:'center',valign:'center',dim:35,weight:700,lh:1.4,ls:0,stroke:0,strokeColor:'#000000',shadow:true,boxOn:false,box:'#000000',boxOp:50,subColor:'#ffe08a',subSize:2.4,bgColor:'#000000',margin:6};
+const BD={font:'',color:'#ffffff',box:'#000000',op:62,pos:'bottom',align:'center',weight:700,lh:1.35,ls:0,stroke:0,strokeColor:'#000000',shadow:true,radius:.8,full:false,offset:5,width:90,subColor:'#ffe08a',subSize:1.7};
+function theme(set,tag){
+  const L=Object.assign({},LD,set.live),B=Object.assign({},BD,set.bc),T=mode==='broadcast'?B:L;
+  document.body.style.fontFamily=(T.font?`"${T.font}",`:'')+BASE;text.style.color=mode==='stage'?'#fff':T.color;
+  if(mode==='stage')return;
+  text.style.fontWeight=T.weight;text.style.lineHeight=T.lh;text.style.letterSpacing=T.ls+'em';
+  text.style.webkitTextStroke=T.stroke>0?`${T.stroke*.06}vw ${T.strokeColor}`:'';text.style.paintOrder='stroke fill';
+  text.style.textShadow=T.shadow?'':'none';sub.style.color=T.subColor;sub.style.fontSize=T.subSize+'vw';
+  if(mode==='live'){document.body.style.background=L.bgColor;dim.style.background=rgba('#000000',L.dim);box.style.inset=`8vh ${L.margin}vw 14vh`;box.style.justifyContent=FX[L.align];box.style.textAlign=L.align;box.style.alignItems=FX[L.valign];
+    wrap.style.cssText=L.boxOn?`display:inline-block;padding:1.2vw 3vw;border-radius:1vw;background:${rgba(L.box,L.boxOp)}`:''}
+  if(mode==='broadcast'){const top=B.pos==='top',side=(100-B.width)/2;box.style.inset=top?`${B.offset}vh ${side}vw auto`:`auto ${side}vw ${B.offset}vh`;box.style.alignItems=top?'flex-start':'flex-end';
+    box.style.justifyContent=tag?'flex-start':FX[B.align];wrap.className=tag?'tag':'';wrap.style.textAlign=tag?'left':B.align;
+    wrap.style.background=(set.bcBox||tag)?rgba(B.box,tag?Math.max(B.op,70):B.op):'none';wrap.style.borderRadius=tag?'':B.radius+'vw';
+    wrap.style.display=(B.full&&!tag)?'block':'';wrap.style.width=(B.full&&!tag)?'100%':''}
+}
+let last='',cur=null,off=0,at=0;
+const pad=n=>String(n).padStart(2,'0');
+function timerText(c){let ms;const now=Date.now()+off;
+  if(c.timer.mode==='until'){const [h,m]=String(c.timer.v).split(':').map(Number);const d=new Date(now);d.setHours(h||0,m||0,0,0);ms=d-now}else ms=at+(+c.timer.v||0)*60000-now;
+  const t=Math.max(0,Math.ceil(ms/1000)),hh=Math.floor(t/3600);return (c.text?c.text+'\n':'')+(hh?hh+':':'')+pad(Math.floor(t%3600/60))+':'+pad(t%60)}
+setInterval(()=>{if(cur&&cur.timer&&mode!=='x')text.textContent=timerText(cur)},250);
+const loaded=new Set();
+function loadFonts(list){for(const f of list||[]){if(loaded.has(f.url))continue;loaded.add(f.url);new FontFace(f.name,`url("${f.url}")`).load().then(ff=>{document.fonts.add(ff);last='';fetch('/api/state').then(r=>r.json()).then(render)}).catch(()=>{})}}
+function render(s){loadFonts(s.fonts);
+  const c=s.cur||{},set=s.settings||{};off=s.now-Date.now();at=s.at;
+  if(mode==='live')setBg(c.bg||set.bg||'');
+  const media=mode==='live'||(mode==='broadcast'&&set.bcImages);
+  const showImg=c.img&&media,showVid=c.video&&media;
+  const tagOn=c.tag&&mode==='broadcast';
+  const hideAll=mode!=='stage'&&(s.blank||s.clear);
+  const F=set.fade??200;document.body.style.setProperty('--f',F+'ms');
+  const key=JSON.stringify([c.text,c.head,c.sub,c.img,c.video,c.tag,c.timer,(c.video||c.timer)?s.at:0,hideAll,set]);
+  if(mode==='live')black.classList.toggle('hide',!s.blank);
+  if(mode==='stage'){item.textContent=(c.item||'')+(c.label?` · ${c.label}`:'')+(s.count?`  ${s.index+1}/${s.count}`:'')+(s.blank?'  ⬛블랙':s.clear?'  ✕자막끔':'');
+    const n=s.next||{};next.textContent=(n.label?`[${n.label}]\n`:'')+desc(n);fit(next,next.parentNode,3.6,1.5)}
+  if(key===last)return;last=key;
+  box.classList.add('hide');img.classList.add('hide');vid.classList.add('hide');
+  setTimeout(()=>{
+    cur=c;theme(set,tagOn);
+    let t=mode==='stage'?desc(c):(showImg||showVid)?'':c.timer?timerText(c):c.text||'';
+    if(c.tag&&mode==='live')t='';
+    text.textContent=t;if(t&&c.head&&!c.timer&&!c.tag){text.textContent='';const a=document.createElement('div'),b=document.createElement('div');a.textContent=c.head;b.className='bd';b.textContent=t;text.append(a,b)}
+    sub.textContent=(showImg||showVid||(c.tag&&mode==='live'))?'':c.sub||'';
+    if(!t)wrap.style.display='none';
+    fit(text,box,mode==='live'?(set.liveSize||6):mode==='broadcast'?(set.bcSize||3.4):6.5,1.2);
+    if(showImg)img.src=c.img;
+    if(showVid&&!hideAll){vid.src=c.video;vid.currentTime=0;vid.muted=mode!=='live';vid.play().catch(()=>{vid.muted=true;vid.play().catch(()=>{})})}else{vid.pause();vid.removeAttribute('src');vid.load()}
+    box.classList.toggle('hide',hideAll||!t);
+    img.classList.toggle('hide',!showImg||hideAll);vid.classList.toggle('hide',!showVid||hideAll);
+  },F*.9);
+}
+const es=new EventSource('/events?role='+(PV?'preview':mode));es.addEventListener('state',e=>render(JSON.parse(e.data)));
+addEventListener('resize',()=>{last='';fetch('/api/state').then(r=>r.json()).then(render)});
+if(mode==='live')addEventListener('dblclick',()=>document.documentElement.requestFullscreen?.().catch(()=>{}));
+</script></body></html>
