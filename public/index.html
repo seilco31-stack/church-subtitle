@@ -420,7 +420,10 @@ function settings(){
   <div><label>스트림덱 · 물리 버튼 (Bitfocus Companion 등) — 아래 주소를 버튼에 걸면 됩니다</label>
     <div class="pick" style="max-height:130px;font-size:12px">${[['다음','/api/next'],['이전','/api/prev'],['3번 슬라이드로','/api/go/3'],['블랙 켜고 끄기','/api/blank'],['자막 끄고 켜기','/api/clear']].map(([n,u2])=>`<div style="cursor:default"><span>${n}</span><code style="color:var(--m)">http://localhost:${info.port}${u2}</code></div>`).join('')}</div>
     <p class="hint">Companion의 'Generic HTTP' 모듈에서 GET으로 호출하세요. 다른 PC에서 쓸 때는 localhost 대신 ${h((info.ips||[])[0]||'')}를 쓰고, 비밀번호를 걸었다면 주소 끝에 ?pin=비밀번호를 붙입니다.</p></div>
-  <div><label>백업 · 인쇄</label><div class="mrow"><a href="/api/db" download="자막기-백업.json"><button type="button">전체 내보내기</button></a><button id="oImp">백업 파일 가져오기</button><button id="oPrt">예배순서 인쇄</button><input type="file" id="oIF" accept=".json" hidden></div></div>
+  <div><label>웹 편집기에서 가져오기 — 찬양과 예배순서만 합칩니다. 설정·디자인·OBS는 그대로 둡니다</label>
+    <div class="mrow"><button id="oMrg">예배순서 가져오기</button><input type="file" id="oMF" accept=".json" hidden></div></div>
+  <div><label>백업 · 인쇄</label><div class="mrow"><a href="/api/db" download="자막기-백업.json"><button type="button">전체 내보내기</button></a><button id="oImp">백업 파일 전체 덮어쓰기</button><button id="oPrt">예배순서 인쇄</button><input type="file" id="oIF" accept=".json" hidden></div>
+    <p class="hint">'전체 덮어쓰기'는 지금 자막기의 찬양·예배순서·설정을 백업 파일 내용으로 통째로 바꿉니다.</p></div>
   </details>
   <p class="hint">데이터 폴더: ${h(info.dataDir||'')}<br>팀 공유: config.json의 dataDir을 구글 드라이브 동기화 폴더로 지정하면 팀원 PC와 찬양·예배순서가 공유됩니다.</p>
   <div class="mrow end"><button id="mCancel">닫기</button><button id="mOk" class="pri">저장</button></div>`,()=>{
@@ -429,6 +432,27 @@ function settings(){
     $('#oF').onchange=async e=>{const f=e.target.files[0];if(!f)return;const r=await api('POST','/api/bible?name='+encodeURIComponent(f.name),f);
       if(r.error)return toast(r.error);info=await api('GET','/api/info');close();settings();toast(`'${r.name}' ${r.verses.toLocaleString()}절을 등록했습니다`)};
     $('#mbox').querySelectorAll('[data-brm]').forEach(b=>b.onclick=async()=>{await api('DELETE','/api/bible?name='+encodeURIComponent(b.dataset.brm));info=await api('GET','/api/info');close();settings();toast('삭제했습니다')});
+    $('#oMrg').onclick=()=>$('#oMF').click();
+    $('#oMF').onchange=async e=>{const f=e.target.files[0];if(!f)return;
+      let d;try{d=JSON.parse(await f.text())}catch{return toast('JSON 파일이 아닙니다')}
+      if(!Array.isArray(d.plans))return toast('예배순서가 들어 있는 파일이 아닙니다');
+      const map={};let ns=0,nk=0;
+      for(const x of (d.songs||[])){
+        if(!x||!x.title)continue;
+        let cur=db.songs.find(y=>y.title===x.title);
+        if(cur){if(!cur.lyrics?.trim()&&x.lyrics)cur.lyrics=x.lyrics;else if(x.lyrics&&x.lyrics.trim()!==(cur.lyrics||'').trim())nk++}
+        else{cur={id:uid(),title:String(x.title),lyrics:String(x.lyrics||'')};db.songs.push(cur);ns++}
+        map[x.id]=cur.id;
+      }
+      let np=0;
+      for(const x of d.plans){
+        if(!x||!Array.isArray(x.items))continue;
+        const items=x.items.map(i=>{const o={...i,id:uid()};if(o.type==='song')o.songId=map[o.songId]||null;return o});
+        db.plans.unshift({id:uid(),name:String(x.name||'가져온 예배순서'),items});np++;
+      }
+      if(!np)return toast('가져올 예배순서가 없습니다');
+      plan=db.plans[0];localStorage.plan=plan.id;close();commit(true);
+      toast(`예배순서 ${np}개, 새 찬양 ${ns}곡을 가져왔습니다`+(nk?` · 가사가 다른 ${nk}곡은 자막 PC 것을 그대로 두었습니다`:''))};
     $('#oImp').onclick=()=>$('#oIF').click();$('#oPrt').onclick=()=>{close();printPlan()};
     $('#oIF').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(!d.plans||!d.settings)throw 0;db=d;plan=db.plans[0]||null;close();commit(true);toast('가져왔습니다')}catch{toast('백업 파일이 아닙니다')}};
     $('#mCancel').onclick=close;
