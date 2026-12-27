@@ -186,6 +186,9 @@ const safeName = (n) => (n || 'file').replace(/[^\w.\-가-힣]/g, '_').slice(-80
 const ips = () => Object.values(os.networkInterfaces()).flat().filter(i => i.family === 'IPv4' && !i.internal).map(i => i.address);
 const pages = { '/': 'index.html', '/live': 'out.html', '/broadcast': 'out.html', '/stage': 'out.html', '/remote': 'remote.html' };
 
+// start.bat으로 켰을 때는 서버가 준비된 다음에 브라우저를 엽니다. (먼저 열면 빈 화면이 나옵니다)
+const openBrowser = () => { if (process.argv.includes('--open') && process.platform === 'win32') execFile('cmd', ['/c', 'start', '', `http://localhost:${cfg.port}`], () => {}); };
+
 http.createServer(async (req, res) => {
   try {
     const u = new URL(req.url, 'http://x'), p = decodeURIComponent(u.pathname), M = req.method;
@@ -256,7 +259,16 @@ http.createServer(async (req, res) => {
     const f = path.join(ROOT, 'public', p); if (!f.startsWith(path.join(ROOT, 'public'))) { res.writeHead(403); return res.end(); }
     return file(res, f);
   } catch (e) { json(res, { error: String(e.message || e) }, 500); }
+}).on('error', (e) => {
+  if (e.code !== 'EADDRINUSE') { console.log('\n  자막기를 켜지 못했습니다: ' + e.message); process.exit(1); }
+  http.get({ host: '127.0.0.1', port: cfg.port, path: '/api/info', timeout: 2000 }, (r) => {
+    let b = ''; r.on('data', c => b += c); r.on('end', () => {
+      if (b.includes('"dataDir"')) { console.log('\n  자막기가 이미 켜져 있어서 그 화면을 엽니다.\n  새 버전으로 바꾸려면 먼저 켜져 있는 검은 창을 닫고 다시 실행하세요.'); openBrowser(); setTimeout(() => process.exit(0), 1000); }
+      else { console.log(`\n  다른 프로그램이 ${cfg.port}번 포트를 쓰고 있어 자막기를 켤 수 없습니다.`); process.exit(1); }
+    });
+  }).on('error', () => { console.log(`\n  다른 프로그램이 ${cfg.port}번 포트를 쓰고 있어 자막기를 켤 수 없습니다.`); process.exit(1); });
 }).listen(cfg.port, '0.0.0.0', () => {
+  openBrowser();
   const a = ips()[0] || 'localhost';
   console.log(`\n  자막기 실행 중\n\n  조작 화면   http://localhost:${cfg.port}\n  현장 화면   http://localhost:${cfg.port}/live\n  방송(OBS)   http://${a}:${cfg.port}/broadcast\n  무대 모니터 http://${a}:${cfg.port}/stage\n  폰 리모컨   http://${a}:${cfg.port}/remote\n\n  데이터 폴더: ${DATA}\n  (이 창을 닫으면 자막기가 종료됩니다)\n`);
 });
