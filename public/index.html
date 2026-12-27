@@ -75,6 +75,12 @@ details[open] summary::before{content:'▾ ';}
 .preset button{padding:12px;text-align:left;line-height:1.3}
 .preset button b{display:block;font-size:14px}
 .preset button span{color:var(--m);font-size:11px}
+#cams{display:none}
+#cams.show{display:block}
+#camB{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#camB button{padding:9px 2px;font-size:18px;font-weight:700;overflow:hidden}
+#camB button small{display:block;font-size:11px;font-weight:400;overflow:hidden;text-overflow:ellipsis}
+#camB button:disabled{opacity:.4;cursor:default}
 #dots div{display:flex;align-items:center;gap:8px;padding:3px 0;font-size:13px}
 #dots i{width:9px;height:9px;border-radius:50%;background:#4a5058;flex:none}
 #dots i.on{background:#2fbf71;box-shadow:0 0 6px #2fbf71}
@@ -110,6 +116,7 @@ details[open] summary::before{content:'▾ ';}
     <div><h3>방송 자막 (OBS)</h3><div class="pv chk"><iframe src="/broadcast?pv=1"></iframe></div></div>
     <div class="ctl"><button id="prev">◀ 이전</button><button id="next" class="pri">다음 ▶ (Space)</button></div>
     <div class="ctl2"><button id="blank">⬛ 블랙 (B)</button><button id="clear">자막 끄기 (C)</button></div>
+    <div id="cams"><h3>카메라 (아템)</h3><div id="camB"></div></div>
     <div><h3>연결 상태</h3><div id="dots"></div></div>
     <div class="urls"><h3>연결 주소</h3><div id="urls"></div>
       <p class="hint">OBS 연결은 위쪽 <b>🔴 방송 준비</b>에서 한 번에 할 수 있습니다.<br>현장 화면은 프로젝터 쪽 모니터에 띄우고 더블클릭하면 전체 화면이 됩니다.</p></div>
@@ -164,9 +171,16 @@ function render(){
   $('#mid').innerHTML=html||`<div class="empty"><p style="font-size:16px;margin-bottom:8px">${plan?'왼쪽에서 순서를 추가해 주세요.':'먼저 예배순서를 만들어 주세요.'}</p><p>슬라이드를 클릭하면 바로 송출됩니다. ← → 또는 Space로 넘길 수 있어요.</p></div>`;
   const P=live.peers||{},D=[['현장 화면','live'],['방송 자막(OBS)','broadcast'],['무대 모니터','stage'],['폰 리모컨','remote']];
   $('#dots').innerHTML=D.map(([n,k])=>`<div><i class="${P[k]?'on':''}"></i>${n}<span>${P[k]?(P[k]>1?P[k]+'대 연결':'연결됨'):'꺼짐'}</span></div>`).join('')
-    +`<div><i class="${live.obs?'on':''}"></i>OBS<span>${live.obs?'연결됨':(db.settings.obs?.host?'연결 안 됨':'설정 안 함')}</span></div>`;
+    +`<div><i class="${live.obs?'on':''}"></i>OBS<span>${live.obs?'연결됨':(db.settings.obs?.host?'연결 안 됨':'설정 안 함')}</span></div>`
+    +`<div><i class="${live.atem?.ready?'on':''}"></i>아템<span>${live.atem?.ready?'연결됨':(live.atem?.set?'연결 안 됨':'설정 안 함')}</span></div>`;
+  drawCams();
   $('#blank').classList.toggle('on',!!live.blank);$('#clear').classList.toggle('on',!!live.clear);
 }
+const camsOf=a=>a?.cams?.length?a.cams:[1,2,3,4].map(id=>({id,name:''}));
+let camHtml='';
+function drawCams(){const a=live.atem||{};$('#cams').classList.toggle('show',!!a.set);
+  const x=camsOf(a).map(c=>`<button data-cam="${c.id}" class="${a.ready&&a.program===c.id?'on':''}" ${a.ready?'':'disabled'}>${c.id}<small>${h(c.name)||'&nbsp;'}</small></button>`).join('');
+  if(x!==camHtml)$('#camB').innerHTML=camHtml=x}
 function scalePv(){$$('.pv').forEach(p=>p.firstElementChild.style.transform=`scale(${p.clientWidth/1280})`)}
 addEventListener('resize',scalePv);
 
@@ -331,7 +345,23 @@ function design(){
       s.liveSize=n('dLs')||6;s.bcSize=n('dBs')||3.4;s.bcBox=c('dBb');commit();toast('적용했습니다')}});
 }
 async function obsPanel(){
-  modal(`<h2>🔴 방송 준비</h2><div id="oB" class="hint">OBS에 연결하는 중…</div>`);
+  modal(`<h2>🔴 방송 준비</h2><div id="oB" class="hint">OBS에 연결하는 중…</div>
+  <div style="border-top:1px solid var(--line);margin-top:6px;padding-top:10px"><label>📷 아템 (카메라 전환) — 아템과 이 PC가 같은 공유기에 랜선으로 연결되어 있어야 합니다</label>
+    <div class="mrow"><input id="atH" placeholder="아템 주소 (예: 192.168.0.50)" value="${h(db.settings.atem?.host||'')}"><button id="atF">자동으로 찾기</button></div>
+    <div class="mrow" style="margin-top:6px"><select id="atS"><option value="">바로 전환 (컷)</option><option value="1" ${db.settings.atem?.fade?'selected':''}>부드럽게 전환 (아템에 설정된 효과)</option></select><button id="atO" class="pri">아템 저장</button></div>
+    <p class="hint" id="atM">${live.atem?.ready?'● 연결됨 · '+h(live.atem.model):live.atem?.set?'연결 안 됨 — 전원과 랜선, 주소를 확인해 주세요':'주소를 모르면 자동으로 찾기를 누르세요. 비우고 저장하면 카메라 버튼이 사라집니다.'}</p></div>`,()=>{
+    if(!info.local){for(const i of ['atH','atF','atS','atO'])$('#'+i).disabled=true;$('#atM').textContent='아템 설정은 자막 PC에서만 바꿀 수 있습니다.';return}
+    $('#atF').onclick=async e=>{const b=e.currentTarget;b.disabled=true;$('#atM').textContent='찾는 중…';
+      const r=await api('POST','/api/atem/find');if(!$('#atM'))return;b.disabled=false;
+      if(r.found?.length){$('#atH').value=r.found[0];$('#atM').textContent=(r.found.length>1?`${r.found.length}대를 찾았습니다 (${r.found.join(', ')}). `:'찾았습니다. ')+'아템 저장을 누르세요.'}
+      else $('#atM').textContent='찾지 못했습니다. 아템 전원이 켜져 있고 랜선이 이 PC와 같은 공유기에 꽂혀 있는지 확인해 주세요.'};
+    $('#atO').onclick=()=>{const host=$('#atH').value.trim();
+      if(host&&!/^\d{1,3}(\.\d{1,3}){3}$/.test(host))return $('#atM').textContent='주소는 192.168.0.50 같은 숫자 형식이어야 합니다.';
+      db.settings.atem=host?{host,fade:!!$('#atS').value}:undefined;commit();
+      if(!host)return $('#atM').textContent='아템 연결을 해제했습니다.';
+      $('#atM').textContent='연결하는 중…';let n=0;const t=setInterval(()=>{const m=$('#atM');if(!m)return clearInterval(t);
+        if(live.atem?.ready&&n>1){clearInterval(t);m.textContent='● 연결됨 · '+live.atem.model+' — 오른쪽에 카메라 버튼이 생겼습니다'}
+        else if(++n>16){clearInterval(t);m.textContent='연결하지 못했습니다. 전원과 랜선, 주소를 확인해 주세요. 켜지면 자동으로 다시 연결됩니다.'}},500)}});
   const cfgBox=()=>{const o=db.settings.obs||{};return `<div><label>OBS가 있는 PC 주소 · 포트 · 비밀번호</label><div class="mrow">
     <input id="oh" placeholder="같은 PC면 localhost" value="${h(o.host||'localhost')}"><input id="op" placeholder="4455" value="${h(o.port||4455)}" style="width:90px"><input id="ow" type="password" placeholder="OBS 비밀번호" value="${h(o.pw||'')}"></div></div>
     <div class="mrow end"><button id="oSave" class="pri">저장하고 연결</button></div>`};
@@ -418,7 +448,7 @@ function settings(){
   <div class="mrow"><div style="flex:1"><label>리모컨 비밀번호 (비우면 사용 안 함 · 이 PC는 묻지 않음)</label><input id="oP" value="${h(s.pin||'')}" ${info.local?'':'disabled'}></div></div>
   <div><label>OBS 장면 자동 전환 — OBS의 도구 → WebSocket 서버 설정에서 켠 뒤 입력 ${info.obsSupported?(info.obs?'· 연결됨':''):'· Node.js 22 이상 필요'}</label><div class="mrow"><input id="oH" placeholder="OBS PC 주소 (같은 PC면 localhost)" value="${h(s.obs?.host||'')}" ${info.local?'':'disabled'}><input id="oPo" placeholder="4455" value="${h(s.obs?.port||'')}" style="width:90px" ${info.local?'':'disabled'}><input id="oPw" type="password" placeholder="OBS 비밀번호" value="${h(s.obs?.pw||'')}" ${info.local?'':'disabled'}></div></div>
   <div><label>스트림덱 · 물리 버튼 (Bitfocus Companion 등) — 아래 주소를 버튼에 걸면 됩니다</label>
-    <div class="pick" style="max-height:130px;font-size:12px">${[['다음','/api/next'],['이전','/api/prev'],['3번 슬라이드로','/api/go/3'],['블랙 켜고 끄기','/api/blank'],['자막 끄고 켜기','/api/clear']].map(([n,u2])=>`<div style="cursor:default"><span>${n}</span><code style="color:var(--m)">http://localhost:${info.port}${u2}</code></div>`).join('')}</div>
+    <div class="pick" style="max-height:130px;font-size:12px">${[['다음','/api/next'],['이전','/api/prev'],['3번 슬라이드로','/api/go/3'],['블랙 켜고 끄기','/api/blank'],['자막 끄고 켜기','/api/clear'],['아템 1번 카메라','/api/cam/1']].map(([n,u2])=>`<div style="cursor:default"><span>${n}</span><code style="color:var(--m)">http://localhost:${info.port}${u2}</code></div>`).join('')}</div>
     <p class="hint">Companion의 'Generic HTTP' 모듈에서 GET으로 호출하세요. 다른 PC에서 쓸 때는 localhost 대신 ${h((info.ips||[])[0]||'')}를 쓰고, 비밀번호를 걸었다면 주소 끝에 ?pin=비밀번호를 붙입니다.</p></div>
   <div><label>웹 편집기에서 가져오기 — 찬양과 예배순서만 합칩니다. 설정·디자인·OBS는 그대로 둡니다</label>
     <div class="mrow"><button id="oMrg">예배순서 가져오기</button><input type="file" id="oMF" accept=".json" hidden></div></div>
@@ -483,6 +513,7 @@ let dragId=null;
 $('#items').ondragstart=e=>{dragId=e.target.closest('.item')?.dataset.id};
 $('#items').ondragover=e=>{if(dragId)e.preventDefault()};
 $('#items').ondrop=e=>{e.preventDefault();const to=e.target.closest('.item')?.dataset.id;if(!dragId||!to||to===dragId)return;const a=plan.items.findIndex(x=>x.id===dragId),it=plan.items.splice(a,1)[0],b=plan.items.findIndex(x=>x.id===to);plan.items.splice(a<=b?b+1:b,0,it);dragId=null;commit()};
+$('#camB').onclick=async e=>{const b=e.target.closest('[data-cam]');if(!b||b.disabled)return;b.blur();try{const r=await api('POST','/api/cam/'+b.dataset.cam);if(r.error)toast(r.error)}catch{lost(true)}};
 $('#next').onclick=()=>go({delta:1});$('#prev').onclick=()=>go({delta:-1});
 $('#blank').onclick=()=>flag({blank:'toggle'});$('#clear').onclick=()=>flag({clear:'toggle'});
 addEventListener('keydown',e=>{

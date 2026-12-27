@@ -16,16 +16,25 @@ small{color:#7c8594;font-size:12px}
 button{flex:1;border:0;border-radius:14px;font:inherit;font-weight:700;color:#fff;background:#2c313a;padding:14px;font-size:15px}
 button.on{background:#e5484d}
 .nav button{font-size:26px;padding:26px 0}
+#cam{display:none}
+#cam.show{display:flex}
+#cam button{min-width:0;padding:12px 2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#cam button:disabled{opacity:.4}
 #nx{flex:2;background:#3b82f6}
 </style></head><body>
 <div><small id="pos">현재</small><div class="card" id="cur"></div></div>
 <div><small>다음</small><div class="card" id="next"></div></div>
 <div id="list"></div>
+<div class="row" id="cam"></div>
 <div class="row"><button id="bk">블랙</button><button id="cl">자막 끄기</button></div>
 <div class="row nav"><button id="pv">◀</button><button id="nx">다음 ▶</button></div>
 <script>
-const $=s=>document.querySelector(s),post=async(u,b)=>{const r=await fetch(u,{method:'POST',headers:{'x-pin':localStorage.pin||''},body:JSON.stringify(b)});if(r.status===401){const v=prompt('비밀번호를 입력하세요');if(v!=null){localStorage.pin=v;return post(u,b)}}};
-let rev=-1,deck=[];
+const $=s=>document.querySelector(s),post=async(u,b)=>{const r=await fetch(u,{method:'POST',headers:{'x-pin':localStorage.pin||''},body:JSON.stringify(b)});if(r.status===401){const v=prompt('비밀번호를 입력하세요');if(v!=null){localStorage.pin=v;return post(u,b)}}return r.json().catch(()=>({}))};
+let rev=-1,deck=[],camHtml='';
+function cams(a){a=a||{};$('#cam').classList.toggle('show',!!a.set);
+  const l=a.cams?.length?a.cams:[1,2,3,4].map(id=>({id}));
+  const x=l.map(c=>`<button data-cam="${c.id}" class="${a.ready&&a.program===c.id?'on':''}" ${a.ready?'':'disabled'}>📷 ${c.id}</button>`).join('');
+  if(x!==camHtml)$('#cam').innerHTML=camHtml=x}
 function list(i){let h='',it=null;deck.forEach((s,k)=>{if(s.itemId!==it){it=s.itemId;h+=`<div class="h">${esc(s.item||'')}</div>`}h+=`<div data-i="${k}" class="${k===i?'on':''}">${(s.label?'['+esc(s.label)+'] ':'')+esc(D(s).replace(/\n/g,' / '))}</div>`});$('#list').innerHTML=h;$('#list .on')?.scrollIntoView({block:'center'})}
 const D=s=>s.text||(s.video?'[영상]':s.img?'[이미지]':s.timer?'[타이머]':'');
 const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
@@ -34,9 +43,11 @@ async function render(s){
   $('#pos').textContent=`현재 ${s.count?s.index+1:0}/${s.count}`+(s.cur?' · '+(s.cur.item||''):'');
   $('#bk').classList.toggle('on',s.blank);$('#cl').classList.toggle('on',s.clear);
   if(s.rev!==rev){rev=s.rev;deck=(await(await fetch('/api/deck')).json()).deck}
+  cams(s.atem);
   list(s.index);
 }
 const es=new EventSource('/events?role=remote');es.addEventListener('state',e=>render(JSON.parse(e.data)));es.onerror=()=>{$('#pos').textContent='⚠ 연결 끊김';$('#pos').style.color='#e5484d'};es.onopen=()=>$('#pos').style.color='';
+$('#cam').onclick=async e=>{const b=e.target.closest('[data-cam]');if(!b||b.disabled)return;const r=await post('/api/cam/'+b.dataset.cam,{});if(r?.error){$('#pos').textContent='⚠ '+r.error}};
 $('#nx').onclick=()=>post('/api/go',{delta:1});$('#pv').onclick=()=>post('/api/go',{delta:-1});
 $('#bk').onclick=()=>post('/api/flag',{blank:'toggle'});$('#cl').onclick=()=>post('/api/flag',{clear:'toggle'});
 $('#list').onclick=e=>{const i=e.target.dataset.i;if(i!=null)post('/api/go',{index:+i})};

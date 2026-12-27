@@ -1,6 +1,7 @@
 // 꿈심 자막기 서버 — 설치 패키지 없이 Node.js만으로 실행됩니다.
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os');
 const { execFile } = require('child_process');
+const { createAtem, findAtems } = require('./atem');
 const ROOT = __dirname;
 let cfg = { port: 4000, dataDir: 'data' };
 try { Object.assign(cfg, JSON.parse(fs.readFileSync(path.join(ROOT, 'config.json'), 'utf8'))); } catch {}
@@ -31,7 +32,7 @@ const saveDb = () => { fs.writeFileSync(DBF, JSON.stringify(db, null, 1)); dbMti
 const st = { deck: [], index: -1, blank: false, clear: false, rev: 0, at: 0 };
 const clients = new Set();
 const peers = () => { const c = { control:0, live:0, broadcast:0, stage:0, remote:0 }; for (const x of clients) if (c[x.role] != null) c[x.role]++; return c; };
-const pub = () => ({ index: st.index, count: st.deck.length, cur: st.deck[st.index] || null, next: st.deck[st.index + 1] || null, blank: st.blank, clear: st.clear, rev: st.rev, at: st.at, now: Date.now(), fonts: fontList, peers: peers(), obs: obsReady, settings: { ...db.settings, pin: undefined, obs: undefined } });
+const pub = () => ({ index: st.index, count: st.deck.length, cur: st.deck[st.index] || null, next: st.deck[st.index + 1] || null, blank: st.blank, clear: st.clear, rev: st.rev, at: st.at, now: Date.now(), fonts: fontList, peers: peers(), obs: obsReady, atem: atem.status(), settings: { ...db.settings, pin: undefined, obs: undefined, atem: undefined } });
 const send = (ev, data) => { const m = `event: ${ev}\ndata: ${JSON.stringify(data)}\n\n`; for (const c of clients) c.res.write(m); };
 const STF = path.join(DATA, 'state.json');
 try { const o = JSON.parse(fs.readFileSync(STF, 'utf8')); Object.assign(st, { deck: o.deck || [], index: o.index ?? -1, blank: !!o.blank, clear: !!o.clear }); } catch {}
@@ -165,6 +166,11 @@ async function obsSetup(use, make) {
 }
 setInterval(() => { if (db.settings.obs && db.settings.obs.host) obsConnect(); }, 5000);
 
+// ---- ATEM ----
+const atem = createAtem(() => pushState());
+const atemSync = () => atem.use(db.settings.atem && db.settings.atem.host);
+atemSync(); setInterval(atemSync, 1000);
+
 // ---- HTTP ----
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.mp4': 'video/mp4', '.webm': 'video/webm', '.json': 'application/json', '.mjs': 'text/javascript', '.ttf': 'font/ttf', '.otf': 'font/otf', '.woff': 'font/woff', '.woff2': 'font/woff2' };
 const body = (req) => new Promise((res, rej) => { const b = []; let n = 0; req.on('data', c => { n += c.length; if (n > 5e8) { rej(new Error('too big')); req.destroy(); } else b.push(c); }); req.on('end', () => res(Buffer.concat(b))); req.on('error', rej); });
@@ -190,7 +196,7 @@ http.createServer(async (req, res) => {
       clients.add(c); req.on('close', () => { clients.delete(c); pushState(); }); setTimeout(pushState, 50); return;
     }
     const local = ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress);
-    const ctlGet = /^\/api\/(next|prev|go|blank|clear|scene)(\/|$)/.test(p);
+    const ctlGet = /^\/api\/(next|prev|go|blank|clear|scene|cam)(\/|$)/.test(p);
     if (db.settings.pin && !local && (M !== 'GET' || ctlGet) && p.startsWith('/api/')
       && req.headers['x-pin'] !== String(db.settings.pin) && u.searchParams.get('pin') !== String(db.settings.pin)) return json(res, { error: 'pin' }, 401);
     if (ctlGet) {
@@ -200,11 +206,14 @@ http.createServer(async (req, res) => {
       else if (seg === 'blank') st.blank = arg === 'on' ? true : arg === 'off' ? false : !st.blank;
       else if (seg === 'clear') st.clear = arg === 'on' ? true : arg === 'off' ? false : !st.clear;
       else if (seg === 'scene') { obsScene(decodeURIComponent(arg || '')); return json(res, { ok: 1 }); }
+      else if (seg === 'cam') {
+        try { atem.cam(+arg, !!(db.settings.atem && db.settings.atem.fade)); return json(res, { ok: 1 }); } catch (e) { return json(res, { error: e.message }); }
+      }
       if (seg !== 'blank' && seg !== 'clear') { st.clear = false; st.at = Date.now(); const sc = (st.deck[st.index] || {}).scene; if (sc && sc !== lastScene) obsScene(sc); lastScene = sc || lastScene; }
       pushState(); return json(res, { ok: 1, index: st.index, count: st.deck.length });
     }
     if (p === '/api/db' && M === 'GET') return json(res, local ? db : { ...db, settings: { ...db.settings, pin: db.settings.pin ? '****' : '', obs: db.settings.obs ? { ...db.settings.obs, pw: '' } : undefined } });
-    if (p === '/api/db' && M === 'PUT') { const d = JSON.parse(await body(req)); if (!d.settings || !d.plans) return json(res, { error: 'bad' }, 400); if (!local) { d.settings.pin = db.settings.pin; d.settings.obs = db.settings.obs; } db = d; saveDb(); send('db', { from: u.searchParams.get('from') }); pushState(); return json(res, { ok: 1 }); }
+    if (p === '/api/db' && M === 'PUT') { const d = JSON.parse(await body(req)); if (!d.settings || !d.plans) return json(res, { error: 'bad' }, 400); if (!local) { d.settings.pin = db.settings.pin; d.settings.obs = db.settings.obs; d.settings.atem = db.settings.atem; } db = d; saveDb(); atemSync(); send('db', { from: u.searchParams.get('from') }); pushState(); return json(res, { ok: 1 }); }
     if (p === '/api/state') return json(res, pub());
     if (p === '/api/deck' && M === 'GET') return json(res, { deck: st.deck, index: st.index });
     if (p === '/api/deck' && M === 'POST') { const d = JSON.parse(await body(req)); st.deck = d.deck || []; if (d.reset) st.index = -1; st.index = Math.min(st.index, st.deck.length - 1); st.rev++; pushState(); return json(res, { ok: 1 }); }
@@ -226,6 +235,7 @@ http.createServer(async (req, res) => {
       if (!imgs.length) return json(res, { error: 'PPT를 이미지로 변환하지 못했습니다. 이 PC에 PowerPoint(또는 LibreOffice)가 필요합니다. PowerPoint에서 "다른 이름으로 저장 → PNG"로 저장한 이미지들을 대신 넣어 주세요.' });
       return json(res, { urls: imgs.map(i => '/media/' + path.relative(MEDIA, i).split(path.sep).map(encodeURIComponent).join('/')) });
     }
+    if (p === '/api/atem/find' && M === 'POST') return json(res, { found: await findAtems(ips()) });
     if (p === '/api/obs/status') {
       try { await obsWait(3000); const [sc, st] = await Promise.all([obsReq('GetSceneList'), obsReq('GetStreamStatus')]);
         return json(res, { ok: 1, url: bcUrl(), current: sc.currentProgramSceneName, scenes: sc.scenes.map(x => x.sceneName).reverse(), streaming: st.outputActive }); }
