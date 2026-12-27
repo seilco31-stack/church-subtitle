@@ -1,0 +1,25 @@
+{
+  "name": "jamakgi",
+  "productName": "Jamakgi",
+  "version": "1.3.0",
+  "description": "교회 예배 자막기",
+  "author": "church-subtitle",
+  "private": true,
+  "main": "app/main.js",
+  "scripts": {
+    "start": "node server.js",
+    "app": "electron .",
+    "exe": "electron-builder --win portable --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "kr.church.jamakgi",
+    "files": ["app/**", "public/**", "bibles/**", "server.js", "atem.js", "package.json"],
+    "electronLanguages": ["ko", "en-US"],
+    "win": { "icon": "app/icon.png" },
+    "portable": { "artifactName": "Jamakgi.exe" }
+  }
+}

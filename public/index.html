@@ -3,7 +3,7 @@
 <title>자막기</title>
 <style>
 *{box-sizing:border-box;margin:0}
-:root{--bg:#14161a;--p:#1c1f25;--p2:#252931;--line:#2e333c;--t:#e8eaee;--m:#8b93a1;--blue:#3b82f6;--red:#e5484d;--ylw:#ffd166}
+:root{color-scheme:dark;--bg:#14161a;--p:#1c1f25;--p2:#252931;--line:#2e333c;--t:#e8eaee;--m:#8b93a1;--blue:#3b82f6;--red:#e5484d;--ylw:#ffd166}
 html,body{height:100%}
 body{background:var(--bg);color:var(--t);font:14px/1.45 "Pretendard","Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif;display:flex;flex-direction:column;word-break:keep-all}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -52,7 +52,7 @@ h3{font-size:12px;color:var(--m);font-weight:600;margin:0 0 8px;letter-spacing:.
 .ctl2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .urls div{display:flex;gap:6px;align-items:center;margin-bottom:5px;font-size:12px}
 .urls span{width:62px;color:var(--m)}
-.urls code{flex:1;background:#101216;padding:5px 7px;border-radius:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.urls code{flex:1;min-width:0;background:#101216;padding:5px 7px;border-radius:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hint{font-size:12px;color:var(--m);margin-top:6px}
 #modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
 #modal.open{display:flex}
@@ -81,6 +81,26 @@ details[open] summary::before{content:'▾ ';}
 #camB button{padding:9px 2px;font-size:18px;font-weight:700;overflow:hidden}
 #camB button small{display:block;font-size:11px;font-weight:400;overflow:hidden;text-overflow:ellipsis}
 #camB button:disabled{opacity:.4;cursor:default}
+/* 모드별로 필요한 것만 보입니다 */
+.m-live .only-bc,.m-broadcast .only-live{display:none!important}
+#mode{font-weight:700}
+#start{position:fixed;inset:0;z-index:8;background:var(--bg);display:none;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px;overflow:auto}
+#start.open{display:flex}
+#start h1{font-size:26px}
+#start p{color:var(--m);font-size:15px}
+.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;width:min(980px,100%)}
+.modes button{white-space:normal;text-align:left;padding:18px;border-radius:14px;border-width:2px;display:flex;flex-direction:column;gap:10px;justify-content:flex-start}
+.modes button:hover,.modes button:focus-visible{border-color:var(--blue);outline:0}
+.modes button.last{border-color:#5b6472}
+.modes b{font-size:20px}
+.modes span{color:#b9c0cc;font-size:14px;line-height:1.6}
+.modes small{color:var(--m);font-size:12px;min-height:16px}
+.scr{aspect-ratio:16/9;border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:700;font-size:15px;line-height:1.4;background:linear-gradient(160deg,#23395d,#0d1626);color:#fff}
+.scr.bc{align-items:flex-end;padding-bottom:8%;background:linear-gradient(#59636f 0 62%,#3b2f2a 62%);font-size:12px}
+.scr.bc i{font-style:normal;background:rgba(0,0,0,.65);padding:3px 10px;border-radius:4px}
+.scr.two{background:none;display:grid;grid-template-columns:1fr 1fr;gap:6px;align-items:center}
+.scr.two .scr{font-size:10px;height:auto}
+@media(max-width:700px){.modes{grid-template-columns:1fr}.scr{display:none!important}#start{justify-content:flex-start}}
 #dots div{display:flex;align-items:center;gap:8px;padding:3px 0;font-size:13px}
 #dots i{width:9px;height:9px;border-radius:50%;background:#4a5058;flex:none}
 #dots i.on{background:#2fbf71;box-shadow:0 0 6px #2fbf71}
@@ -96,7 +116,7 @@ details[open] summary::before{content:'▾ ';}
   <button id="tplSave">템플릿으로 저장</button>
   <button id="delPlan">삭제</button>
   <span class="sp"></span>
-  <button id="undo" title="Ctrl+Z">↶ 실행 취소</button><button id="obs" class="pri" style="background:#d6336c;border-color:#d6336c">🔴 방송 준비</button><button id="design">🎨 디자인</button><button id="settings">⚙ 설정</button>
+  <button id="undo" title="Ctrl+Z">↶ 실행 취소</button><button id="mode" title="현장 / 방송 / 둘 다 바꾸기"></button><button id="scrOn" style="display:none">🖥 현장 화면 띄우기</button><button id="obs" class="pri only-bc" style="background:#d6336c;border-color:#d6336c">🔴 방송 준비</button><button id="design">🎨 디자인</button><button id="settings">⚙ 설정</button>
 </header>
 <main>
   <section id="left">
@@ -104,7 +124,7 @@ details[open] summary::before{content:'▾ ';}
     <div class="add">
       <button data-add="song">🎵 찬양</button><button data-add="bible">📖 말씀</button>
       <button data-add="ppt">📊 PPT·PDF·이미지</button><button data-add="text">💬 문구</button>
-      <button data-add="video">🎬 영상</button><button data-add="tag">🪪 이름표 자막</button>
+      <button data-add="video">🎬 영상</button><button data-add="tag" class="only-bc">🪪 이름표 자막</button>
       <button data-add="timer">⏱ 타이머·대기</button>
     </div>
     <h3>예배순서</h3>
@@ -112,17 +132,23 @@ details[open] summary::before{content:'▾ ';}
   </section>
   <section id="mid"></section>
   <section id="right">
-    <div><h3>현장 화면</h3><div class="pv"><iframe src="/live?pv=1"></iframe></div></div>
-    <div><h3>방송 자막 (OBS)</h3><div class="pv chk"><iframe src="/broadcast?pv=1"></iframe></div></div>
+    <div class="only-live"><h3>현장 화면</h3><div class="pv"><iframe src="/live?pv=1"></iframe></div></div>
+    <div class="only-bc"><h3>방송 자막 (OBS)</h3><div class="pv chk"><iframe src="/broadcast?pv=1"></iframe></div></div>
     <div class="ctl"><button id="prev">◀ 이전</button><button id="next" class="pri">다음 ▶ (Space)</button></div>
     <div class="ctl2"><button id="blank">⬛ 블랙 (B)</button><button id="clear">자막 끄기 (C)</button></div>
-    <div id="cams"><h3>카메라 (아템)</h3><div id="camB"></div></div>
+    <div id="cams" class="only-bc"><h3>카메라 (아템)</h3><div id="camB"></div></div>
     <div><h3>연결 상태</h3><div id="dots"></div></div>
     <div class="urls"><h3>연결 주소</h3><div id="urls"></div>
-      <p class="hint">OBS 연결은 위쪽 <b>🔴 방송 준비</b>에서 한 번에 할 수 있습니다.<br>현장 화면은 프로젝터 쪽 모니터에 띄우고 더블클릭하면 전체 화면이 됩니다.</p></div>
+      <p class="hint only-bc">OBS 연결은 위쪽 <b>🔴 방송 준비</b>에서 한 번에 할 수 있습니다.</p><p class="hint only-live" id="liveHint">현장 화면은 프로젝터 쪽 모니터에 띄우고 더블클릭하면 전체 화면이 됩니다.</p></div>
   </section>
 </main>
 <div id="conn" style="display:none;position:fixed;top:0;left:0;right:0;background:#e5484d;color:#fff;font-weight:700;text-align:center;padding:10px;z-index:20">⚠ 자막기 서버와 연결이 끊겼습니다 — 지금 누르는 키는 반영되지 않습니다. 검은 창(start.bat)이 켜져 있는지 확인하세요.</div>
+<div id="start"><h1>오늘은 어디에 쓰나요?</h1><p>고른 것에 필요한 버튼만 보여드립니다. 나중에 위쪽에서 언제든 바꿀 수 있습니다.</p>
+  <div class="modes">
+    <button data-mode="live"><div class="scr">나의 가는 길<br>주님 인도하시네</div><b>현장</b><span>예배당 화면(프로젝터)에 가사와 말씀을 크게 띄웁니다. 배경 영상, 무대 모니터를 씁니다.</span><small></small></button>
+    <button data-mode="broadcast"><div class="scr bc"><i>나의 가는 길 주님 인도하시네</i></div><b>방송</b><span>유튜브 화면 아래에 자막을 넣습니다. OBS 연결과 아템 카메라 전환을 씁니다.</span><small></small></button>
+    <button data-mode="both"><div class="scr two"><div class="scr">나의 가는 길</div><div class="scr bc"><i>나의 가는 길</i></div></div><b>둘 다</b><span>PC 한 대로 예배당 화면과 방송을 함께 합니다. 모든 버튼이 보입니다.</span><small></small></button>
+  </div></div>
 <div id="modal"><div id="mbox"></div></div><div id="toast"></div>
 <script src="/jszip.min.js"></script>
 <script>
@@ -134,6 +160,16 @@ let db,plan,sel=null,live={index:-1},deck=[],info={};
 const api=async(m,u,b)=>{const r=await fetch(u,{method:m,headers:{'x-pin':localStorage.pin||''},body:b==null?undefined:(b instanceof Blob?b:JSON.stringify(b))});
   if(r.status===401){const v=prompt('리모컨·조작 비밀번호를 입력하세요');if(v==null)throw new Error('비밀번호가 필요합니다');localStorage.pin=v;return api(m,u,b)}return r.json()};
 const toast=t=>{const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2600)};
+
+/* ---------- 모드 (현장 / 방송 / 둘 다) — 이 PC의 화면만 바뀌고 찬양·예배순서는 함께 씁니다 ---------- */
+const MODES={live:'🖥 현장',broadcast:'🔴 방송',both:'🖥🔴 둘 다'},APP=window.jamakgiApp;
+const mem=(s,k,v)=>{try{return v===undefined?s.getItem(k):s.setItem(k,v)}catch{return null}};
+let mode=MODES[mem(sessionStorage,'mode')]?mem(sessionStorage,'mode'):null;
+function setMode(m){mode=m;mem(sessionStorage,'mode',m);mem(localStorage,'lastMode',m);applyMode();scalePv()}
+function applyMode(){document.body.classList.remove('m-live','m-broadcast','m-both');document.body.classList.add('m-'+(mode||'both'));$('#start').classList.toggle('open',!mode);
+  $('#mode').textContent=MODES[mode||'both']+' ▾';$('#scrOn').style.display=APP&&mode!=='broadcast'?'':'none';
+  const last=mem(localStorage,'lastMode');$$('[data-mode]').forEach(b=>{b.classList.toggle('last',b.dataset.mode===last);b.lastElementChild.textContent=b.dataset.mode===last?'지난번에 쓴 모드':''});
+  if(!mode)$(`[data-mode="${MODES[last]?last:'both'}"]`).focus()}
 
 /* ---------- 슬라이드 만들기 ---------- */
 const SEC=/^\[(.+)\]$|^((?:\d+\s*절|후렴|브릿지|브리지|간주|전주|엔딩|프리코러스|verse|chorus|bridge|intro|outro|pre-?chorus|ending|tag)\s*\d*)\s*:?$/i;
@@ -162,18 +198,19 @@ let saveT;function commit(reset,noUndo){if(lastSnap&&!noUndo){undoStack.push(las
 function render(){
   $('#plan').innerHTML=db.plans.length?db.plans.map(p=>`<option value="${p.id}" ${p===plan?'selected':''}>${h(p.name)}</option>`).join(''):'<option>예배순서가 없습니다</option>';
   const liveItem=deck[live.index]?.itemId;
-  $('#items').innerHTML=(plan?.items||[]).map((it,i)=>{const n=slidesOf(it).length;return `<div class="item ${it.id===sel?'sel':''} ${it.id===liveItem?'live':''}" data-id="${it.id}" draggable="true"><span class="ic">${ICON[it.type]}</span><span class="ti">${h(title(it))}${n?'':' <span class="warn">내용 없음</span>'}</span>${it.scene?`<span class="warn" style="color:#7fb0ff" title="OBS 장면">▣${h(it.scene)}</span>`:''}<span class="tools">${db.settings.obs?.host?'<button class="ghost" data-a="scene" title="OBS 장면 지정">▣</button>':''}<button class="ghost" data-a="bg" title="이 순서만의 배경" ${it.bg?'style="color:#7dffa0"':''}>🖼</button><button class="ghost" data-a="up" title="위로">↑</button><button class="ghost" data-a="down" title="아래로">↓</button><button class="ghost" data-a="edit" title="수정">✎</button><button class="ghost" data-a="del" title="삭제">✕</button></span></div>`}).join('')||'<p class="empty">위 버튼으로 찬양·말씀·PPT를 추가하세요.</p>';
+  $('#items').innerHTML=(plan?.items||[]).map((it,i)=>{const n=slidesOf(it).length;return `<div class="item ${it.id===sel?'sel':''} ${it.id===liveItem?'live':''}" data-id="${it.id}" draggable="true"><span class="ic">${ICON[it.type]}</span><span class="ti">${h(title(it))}${n?'':' <span class="warn">내용 없음</span>'}</span>${it.scene?`<span class="warn only-bc" style="color:#7fb0ff" title="OBS 장면">▣${h(it.scene)}</span>`:''}<span class="tools">${db.settings.obs?.host?'<button class="ghost only-bc" data-a="scene" title="OBS 장면 지정">▣</button>':''}<button class="ghost only-live" data-a="bg" title="이 순서만의 배경" ${it.bg?'style="color:#7dffa0"':''}>🖼</button><button class="ghost" data-a="up" title="위로">↑</button><button class="ghost" data-a="down" title="아래로">↓</button><button class="ghost" data-a="edit" title="수정">✎</button><button class="ghost" data-a="del" title="삭제">✕</button></span></div>`}).join('')||'<p class="empty">위 버튼으로 찬양·말씀·PPT를 추가하세요.</p>';
   let html='',k=0;
   for(const it of plan?.items||[]){const ss=slidesOf(it);
     html+=`<div class="grp" id="g-${it.id}"><h4>${ICON[it.type]} ${h(title(it))} <button class="ghost" data-edit="${it.id}">✎ 수정</button></h4>`;
     html+=ss.length?'<div class="grid">'+ss.map(s=>{const i=k++;return `<div class="sl ${i===live.index?'on':i===live.index+1?'nx':''}" data-i="${i}" ${s.img?`style="background-image:url('${h(s.img)}')"`:''}><i>${i+1}${s.label?` <b style="color:#7dffa0">${h(s.label)}</b>`:''}</i>${s.head?`<b style="color:#ffd166">${h(s.head)}</b>\n`:''}${s.img?'':s.video?'▶ 영상':s.timer?'⏱ '+h(s.text||'')+'\n'+(s.timer.mode==='until'?s.timer.v+'까지':s.timer.v+'분'):s.tag?'🪪 '+h(s.text):h(s.text)}${s.sub?`<em>${h(s.sub)}</em>`:''}</div>`}).join('')+'</div>':'<p class="hint">아직 내용이 없습니다. ✎ 수정을 눌러 입력하세요.</p>';
     html+='</div>'}
   $('#mid').innerHTML=html||`<div class="empty"><p style="font-size:16px;margin-bottom:8px">${plan?'왼쪽에서 순서를 추가해 주세요.':'먼저 예배순서를 만들어 주세요.'}</p><p>슬라이드를 클릭하면 바로 송출됩니다. ← → 또는 Space로 넘길 수 있어요.</p></div>`;
-  const P=live.peers||{},D=[['현장 화면','live'],['방송 자막(OBS)','broadcast'],['무대 모니터','stage'],['폰 리모컨','remote']];
-  $('#dots').innerHTML=D.map(([n,k])=>`<div><i class="${P[k]?'on':''}"></i>${n}<span>${P[k]?(P[k]>1?P[k]+'대 연결':'연결됨'):'꺼짐'}</span></div>`).join('')
-    +`<div><i class="${live.obs?'on':''}"></i>OBS<span>${live.obs?'연결됨':(db.settings.obs?.host?'연결 안 됨':'설정 안 함')}</span></div>`
-    +`<div><i class="${live.atem?.ready?'on':''}"></i>아템<span>${live.atem?.ready?'연결됨':(live.atem?.set?'연결 안 됨':'설정 안 함')}</span></div>`;
+  const P=live.peers||{},D=[['현장 화면','live','only-live'],['방송 자막(OBS)','broadcast','only-bc'],['무대 모니터','stage','only-live'],['폰 리모컨','remote','']];
+  $('#dots').innerHTML=D.map(([n,k,o])=>`<div class="${o}"><i class="${P[k]?'on':''}"></i>${n}<span>${P[k]?(P[k]>1?P[k]+'대 연결':'연결됨'):'꺼짐'}</span></div>`).join('')
+    +`<div class="only-bc"><i class="${live.obs?'on':''}"></i>OBS<span>${live.obs?'연결됨':(db.settings.obs?.host?'연결 안 됨':'설정 안 함')}</span></div>`
+    +`<div class="only-bc"><i class="${live.atem?.ready?'on':''}"></i>아템<span>${live.atem?.ready?'연결됨':(live.atem?.set?'연결 안 됨':'설정 안 함')}</span></div>`;
   drawCams();
+  if(APP)$('#scrOn').classList.toggle('on',!!P.live);
   $('#blank').classList.toggle('on',!!live.blank);$('#clear').classList.toggle('on',!!live.clear);
 }
 const camsOf=a=>a?.cams?.length?a.cams:[1,2,3,4].map(id=>({id,name:''}));
@@ -507,6 +544,8 @@ $('#newPlan').onclick=newPlan;
 $('#renPlan').onclick=()=>plan&&ask('예배순서 이름',v=>{if(v.trim()){plan.name=v.trim();commit()}},plan.name);
 $('#delPlan').onclick=()=>plan&&ask(`'${plan.name}' 예배순서를 삭제할까요?`,()=>{db.plans=db.plans.filter(p=>p!==plan);plan=db.plans[0]||null;commit(true)});
 $('#tplSave').onclick=()=>plan&&ask('템플릿 이름',v=>{if(!v.trim())return;db.templates.push({id:uid(),name:v.trim(),items:plan.items.map(i=>i.type==='song'?{id:uid(),type:'song',title:i.title||'찬양',songId:null}:i.type==='bible'?{id:uid(),type:'bible',title:'성경봉독',label:'',text:''}:JSON.parse(JSON.stringify(i)))});commit();toast('템플릿으로 저장했습니다 (찬양·말씀은 빈 칸으로 저장)')},plan.name.replace(/^[\d.\s-]+/,''));
+$('#start').onclick=e=>{const b=e.target.closest('[data-mode]');if(b){setMode(b.dataset.mode);b.blur()}};
+$('#mode').onclick=()=>{mode=null;applyMode()};
 $('#settings').onclick=settings;$('#design').onclick=design;$('#undo').onclick=undo;$('#obs').onclick=obsPanel;
 $('#mid').ondblclick=e=>{const s=e.target.closest('.sl');if(!s)return;const it=plan.items.find(i=>i.id===deck[+s.dataset.i]?.itemId);if(it)EDIT[it.type](it)};
 let dragId=null;
@@ -517,6 +556,7 @@ $('#camB').onclick=async e=>{const b=e.target.closest('[data-cam]');if(!b||b.dis
 $('#next').onclick=()=>go({delta:1});$('#prev').onclick=()=>go({delta:-1});
 $('#blank').onclick=()=>flag({blank:'toggle'});$('#clear').onclick=()=>flag({clear:'toggle'});
 addEventListener('keydown',e=>{
+  if($('#start').classList.contains('open'))return;
   if(e.key==='Escape')return close();
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)&&!$('#modal').classList.contains('open')){e.preventDefault();return undo()}
   if($('#modal').classList.contains('open')||/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;
@@ -535,11 +575,16 @@ async function loadDb(keep){db=await api('GET','/api/db');lastSnap=JSON.stringif
   catch(e){document.querySelector('main').innerHTML='<div style="grid-column:1/-1;padding:60px 24px;text-align:center;font-size:17px;line-height:2"><b style="color:#ffd166;font-size:22px">자막기 서버가 실행되지 않았습니다</b><br>이 파일(index.html)을 직접 열면 동작하지 않습니다.<br>1. Node.js 설치 (nodejs.org, LTS)<br>2. jamakgi 폴더의 <b>start.bat</b> 더블클릭 → 검은 창을 켜 둔 채로<br>3. 브라우저 주소창에 <b>http://localhost:4000</b> 입력</div>';return}
   const cur=await api('GET','/api/deck');if(JSON.stringify(cur.deck)!==JSON.stringify(deck))api('POST','/api/deck',{deck,reset:true});
   const host=`http://${info.ips[0]||'localhost'}:${info.port}`;
-  $('#urls').innerHTML=[['방송(OBS)','/broadcast'],['현장','/live'],['무대','/stage'],['리모컨','/remote']].map(([n,p])=>`<div><span>${n}</span><code>${host+p}</code><button class="ghost" data-c="${host+p}">복사</button><a href="${p}" target="_blank"><button class="ghost">열기</button></a></div>`).join('');
+  $('#urls').innerHTML=[['방송(OBS)','/broadcast','only-bc'],['현장','/live','only-live'],['무대','/stage','only-live'],['리모컨','/remote','']].map(([n,p,o])=>`<div class="${o}"><span>${n}</span><code>${host+p}</code><button class="ghost" data-c="${host+p}">복사</button><a href="${p}" target="_blank"><button class="ghost">열기</button></a></div>`).join('');
   $('#urls').onclick=e=>{const c=e.target.dataset.c;if(c)navigator.clipboard?.writeText(c).then(()=>toast('주소를 복사했습니다'),()=>toast(c))};
   const es=new EventSource('/events?role=control');es.onerror=()=>lost(true);es.onopen=()=>lost(false);
   es.addEventListener('state',e=>{const p=live.index;live=JSON.parse(e.data);render();if(p!==live.index)$('.sl.on')?.scrollIntoView({behavior:'smooth',block:'nearest'})});
   es.addEventListener('db',e=>{if(JSON.parse(e.data).from!==CID&&!$('#modal').classList.contains('open'))loadDb(true)});
-  scalePv();
+  applyMode();scalePv();
+  if(APP){
+    $('#liveHint').textContent='위쪽 현장 화면 띄우기를 누르면 프로젝터에 전체 화면으로 나갑니다. 끌 때는 다시 누르거나 그 화면에서 Esc를 누르세요.';
+    $('#scrOn').onclick=async e=>{e.currentTarget.blur();const r=await APP.toggleLive();if(r?.error)toast(r.error)};
+    APP.onUpdate(v=>{const a=document.createElement('a');a.href=v.url;a.target='_blank';a.innerHTML=`<button class="pri">⬇ 새 버전 ${h(v.version)} 받기</button>`;$('#undo').before(a)});
+  }
 })();
 </script></body></html>

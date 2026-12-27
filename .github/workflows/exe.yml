@@ -1,0 +1,35 @@
+name: exe 만들기
+# VERSION이 바뀌면 윈도우에서 exe를 만들고, 실제로 켜서 확인한 뒤 내려받기(Releases)에 올립니다.
+on:
+  push:
+    branches: [main]
+    paths: [VERSION, .github/workflows/exe.yml]
+permissions:
+  contents: write
+jobs:
+  exe:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm run exe
+      - name: exe를 켜서 확인
+        shell: bash
+        run: |
+          mkdir -p shots tool && (cd tool && npm init -y >/dev/null && npm i playwright-core@1.56.1 >/dev/null)
+          echo "::notice::exe 크기 $(du -m dist/Jamakgi.exe | cut -f1)MB"
+          NODE_PATH="$PWD/tool/node_modules" SHOTS="$PWD/shots" node test/smoke.js "$PWD/dist/Jamakgi.exe"
+      - name: 내려받기에 올리기
+        shell: bash
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          v="v$(cat VERSION)"
+          if gh release view "$v" >/dev/null 2>&1; then gh release upload "$v" dist/Jamakgi.exe --clobber
+          else gh release create "$v" dist/Jamakgi.exe --target "$GITHUB_SHA" --title "자막기 ${v#v}" --notes "Jamakgi.exe 하나만 받아서 두 번 누르면 켜집니다. 다른 프로그램을 설치할 필요가 없습니다."; fi
+      - name: 화면 캡처 보관
+        if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: shots, path: shots }

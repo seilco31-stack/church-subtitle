@@ -3,9 +3,12 @@ const http = require('http'), fs = require('fs'), path = require('path'), os = r
 const { execFile } = require('child_process');
 const { createAtem, findAtems } = require('./atem');
 const ROOT = __dirname;
+// exe로 실행하면 exe가 있는 폴더(HOME)에 data를 둡니다.
+const APP = process.env.JAMAKGI_HOME, HOME = APP || ROOT;
+const fail = (msg) => { if (APP) return process.emit('jamakgi-fail', msg); console.log('\n  ' + msg); process.exit(1); };
 let cfg = { port: 4000, dataDir: 'data' };
-try { Object.assign(cfg, JSON.parse(fs.readFileSync(path.join(ROOT, 'config.json'), 'utf8'))); } catch {}
-const DATA = path.resolve(ROOT, cfg.dataDir), MEDIA = path.join(DATA, 'media');
+try { Object.assign(cfg, JSON.parse(fs.readFileSync(path.join(HOME, 'config.json'), 'utf8'))); } catch {}
+const DATA = path.resolve(HOME, cfg.dataDir), MEDIA = path.join(DATA, 'media');
 fs.mkdirSync(MEDIA, { recursive: true });
 const FONTS = path.join(DATA, 'fonts'); fs.mkdirSync(FONTS, { recursive: true });
 let fontList = [];
@@ -199,7 +202,7 @@ http.createServer(async (req, res) => {
       clients.add(c); req.on('close', () => { clients.delete(c); pushState(); }); setTimeout(pushState, 50); return;
     }
     const local = ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress);
-    const ctlGet = /^\/api\/(next|prev|go|blank|clear|scene|cam)(\/|$)/.test(p);
+    const ctlGet = /^\/api\/(next|prev|go|blank|clear|scene|cam)(\/|$)/.test(p) && !(p === '/api/go' && M === 'POST'); // POST /api/go는 조작 화면용
     if (db.settings.pin && !local && (M !== 'GET' || ctlGet) && p.startsWith('/api/')
       && req.headers['x-pin'] !== String(db.settings.pin) && u.searchParams.get('pin') !== String(db.settings.pin)) return json(res, { error: 'pin' }, 401);
     if (ctlGet) {
@@ -260,14 +263,16 @@ http.createServer(async (req, res) => {
     return file(res, f);
   } catch (e) { json(res, { error: String(e.message || e) }, 500); }
 }).on('error', (e) => {
-  if (e.code !== 'EADDRINUSE') { console.log('\n  자막기를 켜지 못했습니다: ' + e.message); process.exit(1); }
+  if (e.code !== 'EADDRINUSE') return fail('자막기를 켜지 못했습니다: ' + e.message);
   http.get({ host: '127.0.0.1', port: cfg.port, path: '/api/info', timeout: 2000 }, (r) => {
     let b = ''; r.on('data', c => b += c); r.on('end', () => {
+      if (b.includes('"dataDir"') && APP) return fail('다른 자막기가 이미 켜져 있습니다. 켜져 있는 검은 창(start.bat)을 닫고 다시 실행해 주세요.');
       if (b.includes('"dataDir"')) { console.log('\n  자막기가 이미 켜져 있어서 그 화면을 엽니다.\n  새 버전으로 바꾸려면 먼저 켜져 있는 검은 창을 닫고 다시 실행하세요.'); openBrowser(); setTimeout(() => process.exit(0), 1000); }
-      else { console.log(`\n  다른 프로그램이 ${cfg.port}번 포트를 쓰고 있어 자막기를 켤 수 없습니다.`); process.exit(1); }
+      else fail(`다른 프로그램이 ${cfg.port}번 포트를 쓰고 있어 자막기를 켤 수 없습니다.`);
     });
-  }).on('error', () => { console.log(`\n  다른 프로그램이 ${cfg.port}번 포트를 쓰고 있어 자막기를 켤 수 없습니다.`); process.exit(1); });
+  }).on('error', () => fail(`다른 프로그램이 ${cfg.port}번 포트를 쓰고 있어 자막기를 켤 수 없습니다.`));
 }).listen(cfg.port, '0.0.0.0', () => {
+  if (APP) return process.emit('jamakgi-ready', cfg.port);
   openBrowser();
   const a = ips()[0] || 'localhost';
   console.log(`\n  자막기 실행 중\n\n  조작 화면   http://localhost:${cfg.port}\n  현장 화면   http://localhost:${cfg.port}/live\n  방송(OBS)   http://${a}:${cfg.port}/broadcast\n  무대 모니터 http://${a}:${cfg.port}/stage\n  폰 리모컨   http://${a}:${cfg.port}/remote\n\n  데이터 폴더: ${DATA}\n  (이 창을 닫으면 자막기가 종료됩니다)\n`);
