@@ -3,7 +3,7 @@
 <title>자막기</title>
 <style>
 *{box-sizing:border-box;margin:0}
-:root{color-scheme:dark;--bg:#14161a;--p:#1c1f25;--p2:#252931;--line:#2e333c;--t:#e8eaee;--m:#8b93a1;--blue:#3b82f6;--red:#e5484d;--ylw:#ffd166}
+:root{scrollbar-color:#4a515d transparent;--bg:#14161a;--p:#1c1f25;--p2:#252931;--line:#2e333c;--t:#e8eaee;--m:#8b93a1;--blue:#3b82f6;--red:#e5484d;--ylw:#ffd166}
 html,body{height:100%}
 body{background:var(--bg);color:var(--t);font:14px/1.45 "Pretendard","Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif;display:flex;flex-direction:column;word-break:keep-all}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -50,7 +50,7 @@ h3{font-size:12px;color:var(--m);font-weight:600;margin:0 0 8px;letter-spacing:.
 .ctl{display:grid;grid-template-columns:1fr 2fr;gap:6px}
 .ctl button{padding:14px 0;font-size:15px}
 .ctl2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.urls div{display:flex;gap:6px;align-items:center;margin-bottom:5px;font-size:12px}
+.urls div div{display:flex;gap:6px;align-items:center;margin-bottom:5px;font-size:12px}
 .urls span{width:62px;color:var(--m)}
 .urls code{flex:1;min-width:0;background:#101216;padding:5px 7px;border-radius:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hint{font-size:12px;color:var(--m);margin-top:6px}
@@ -145,9 +145,9 @@ details[open] summary::before{content:'▾ ';}
 <div id="conn" style="display:none;position:fixed;top:0;left:0;right:0;background:#e5484d;color:#fff;font-weight:700;text-align:center;padding:10px;z-index:20">⚠ 자막기 서버와 연결이 끊겼습니다 — 지금 누르는 키는 반영되지 않습니다. 검은 창(start.bat)이 켜져 있는지 확인하세요.</div>
 <div id="start"><h1>오늘은 어디에 쓰나요?</h1><p>고른 것에 필요한 버튼만 보여드립니다. 나중에 위쪽에서 언제든 바꿀 수 있습니다.</p>
   <div class="modes">
-    <button data-mode="live"><div class="scr">나의 가는 길<br>주님 인도하시네</div><b>현장</b><span>예배당 화면(프로젝터)에 가사와 말씀을 크게 띄웁니다. 배경 영상, 무대 모니터를 씁니다.</span><small></small></button>
-    <button data-mode="broadcast"><div class="scr bc"><i>나의 가는 길 주님 인도하시네</i></div><b>방송</b><span>유튜브 화면 아래에 자막을 넣습니다. OBS 연결과 아템 카메라 전환을 씁니다.</span><small></small></button>
-    <button data-mode="both"><div class="scr two"><div class="scr">나의 가는 길</div><div class="scr bc"><i>나의 가는 길</i></div></div><b>둘 다</b><span>PC 한 대로 예배당 화면과 방송을 함께 합니다. 모든 버튼이 보입니다.</span><small></small></button>
+    <button data-mode="live"><div class="scr">주님의 사랑<br>영원히 찬양해</div><b>현장</b><span>예배당 화면(프로젝터)에 가사와 말씀을 크게 띄웁니다. 배경 영상, 무대 모니터를 씁니다.</span><small></small></button>
+    <button data-mode="broadcast"><div class="scr bc"><i>주님의 사랑 영원히 찬양해</i></div><b>방송</b><span>유튜브 화면 아래에 자막을 넣습니다. OBS 연결과 아템 카메라 전환을 씁니다.</span><small></small></button>
+    <button data-mode="both"><div class="scr two"><div class="scr">영원히 찬양해</div><div class="scr bc"><i>영원히 찬양해</i></div></div><b>둘 다</b><span>PC 한 대로 예배당 화면과 방송을 함께 합니다. 모든 버튼이 보입니다.</span><small></small></button>
   </div></div>
 <div id="modal"><div id="mbox"></div></div><div id="toast"></div>
 <script src="/jszip.min.js"></script>

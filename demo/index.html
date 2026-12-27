@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>자막기 대시보드</title>
+<meta name="claude:search" content="교회 예배 자막 프로그램을 설치 없이 눌러 보는 대시보드. 현장, 방송, 둘 다 모드를 고르고 찬양과 말씀 슬라이드를 넘기며 현장 화면, 방송 자막, 무대 모니터, 폰 리모컨이 함께 바뀌는 것을 본다. 어두운 조작 화면 아래에 최신 버전 내려받기와 확인 현황이 있다. 예배 자막기 미리보기, ProPresenter 같은 프로그램.">
+<style>
+:root{color-scheme:dark;--bg:#14161a;--p:#1c1f25;--line:#2e333c;--ink:#e8eaee;--m:#a4acba;--blue:#3b82f6;--red:#e5484d;--ok:#2fbf71}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Pretendard","Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif;word-break:keep-all;overflow-x:clip}
+header{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:14px 20px}
+h1{font-size:24px;line-height:1.2;margin:0}
+header span{color:var(--m);font-size:14px;flex:1 1 200px}
+a.get{background:var(--blue);color:#fff;font-weight:700;text-decoration:none;border-radius:10px;padding:11px 18px}
+a.get:hover{filter:brightness(1.1)}
+:focus-visible{outline:3px solid #9cc2ff;outline-offset:2px}
+nav{display:flex;gap:6px;padding:0 20px 10px;overflow-x:auto}
+nav button{flex:none;font:inherit;font-size:15px;color:var(--m);background:none;border:0;border-radius:9px;min-height:44px;padding:0 14px;cursor:pointer}
+nav button[aria-selected=true]{background:#2c323d;color:#fff;font-weight:700}
+#stage{border-block:1px solid var(--line);background:#0c0e11;display:grid;place-items:center;height:min(820px,calc(100vh - 150px));min-height:520px}
+#stage>div{width:100%;height:100%;display:none;place-items:center;padding:0}
+#stage>div.on{display:grid}
+iframe{border:0;width:100%;height:100%;display:block}
+.screen iframe{width:min(100%,calc((min(820px,100vh - 150px) - 40px)*16/9));height:auto;aspect-ratio:16/9;background:#000}
+.cam iframe{background:linear-gradient(#59636f 0 62%,#3b2f2a 62%)}
+.phone iframe{width:min(390px,100%);height:min(100% - 24px,780px);border-radius:26px;border:8px solid #30353f}
+section{padding:36px 20px;max-width:1240px;margin:auto}
+h2{font-size:22px;margin:0 0 14px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:36px}
+ul,ol{margin:0;padding:0;list-style:none}
+ol{list-style:decimal;padding-left:1.3em}
+li{padding:9px 0;border-bottom:1px solid var(--line)}
+li b{font-weight:700}
+.st li{display:flex;gap:12px;justify-content:space-between}
+.st span{flex:none;font-size:14px;font-weight:700;color:var(--ok)}
+.st span.no{color:#ffb454}
+small{display:block;color:var(--m);font-size:14px;margin-top:14px}
+</style></head><body>
+<header><h1>자막기</h1><span>버전 __VERSION__ · 여기서 누르는 것은 연습입니다. 예배 화면에는 나가지 않습니다.</span><a class="get" href="https://github.com/seilco31-stack/church-subtitle/releases/latest/download/Jamakgi.exe">Jamakgi.exe 내려받기</a></header>
+<nav role="tablist" id="tabs"></nav>
+<main id="stage"></main>
+<section class="cols">
+  <div><h2>확인 현황</h2><ul class="st" id="st"></ul></div>
+  <div><h2>교회 PC에서 켜기</h2><ol><li>위의 파란 버튼으로 <b>Jamakgi.exe</b>를 받습니다.</li><li>예전 자막기 폴더에 넣습니다. 처음이면 새 폴더를 만들어 넣습니다.</li><li>두 번 누르고 현장, 방송, 둘 다 중에서 고릅니다.</li></ol><small>찬양과 예배순서는 exe 옆 data 폴더에 저장됩니다. 이 대시보드에서 만든 것은 교회 PC로 넘어가지 않습니다.</small></div>
+</section>
+<script src="bible-names.js"></script>
+<script>{
+const TABS=[['app','조작 화면','app.html',''],['live','현장 화면','out.html#live','screen'],['bc','방송 자막','out.html#broadcast','screen cam'],['stg','무대 모니터','out.html#stage','screen'],['rm','폰 리모컨','remote.html','phone']];
+const CHECK=__CHECK__;
+const $=s=>document.querySelector(s);
+$('#st').innerHTML=CHECK.map(([t,ok])=>`<li>${t}<span class="${ok?'':'no'}">${ok?'확인함':'교회에서 확인'}</span></li>`).join('');
+$('#tabs').innerHTML=TABS.map(([k,n],i)=>`<button id="t-${k}" role="tab" aria-selected="${!i}">${n}</button>`).join('');
+/* ---- 가상 서버 ---- */
+const uid=()=>Math.random().toString(36).slice(2,9),KEY='jamakgi-demo-1';
+const seed=()=>{const s=[{id:'s1',title:'예시 찬양 1',lyrics:'[1절]\n새벽을 여시는 주님\n오늘도 함께하시네\n\n[후렴]\n찬양해 온 맘 다해\n주님의 크신 사랑'},{id:'s2',title:'예시 찬양 2',lyrics:'[1절]\n걸음마다 인도하시고\n품에 안아 주시네\n\n[후렴]\n감사해 언제까지나\n주님만 노래하리'}];
+  const items=[{id:'i1',type:'text',title:'예배로의 부름',text:''},{id:'i2',type:'song',title:'찬양',songId:'s1'},{id:'i3',type:'text',title:'대표기도',text:'홍길동 집사'},{id:'i4',type:'bible',title:'시편 23:1-2',label:'시편 23',text:''},{id:'i5',type:'tag',title:'설교자 이름표',name:'홍길동 목사',role:'담임목사'},{id:'i6',type:'song',title:'결단 찬양',songId:'s2'},{id:'i7',type:'text',title:'광고',text:'다음 주일은 공동식사가 있습니다'}];
+  return {settings:{lines:2,liveSize:6,bcSize:3.4,bcBox:true,bcImages:false,bg:'',atem:{host:'192.168.0.50',fade:false}},songs:s,plans:[{id:'p1',name:'연습용 주일예배',items}],templates:[{id:'t1',name:'주일예배',items:[{id:'a',type:'text',title:'예배로의 부름',text:''},{id:'b',type:'song',title:'찬양 1',songId:null},{id:'c',type:'text',title:'대표기도',text:''},{id:'d',type:'bible',title:'성경봉독',label:'',text:''},{id:'e',type:'text',title:'광고',text:''}]}]}};
+let db;try{db=JSON.parse(localStorage.getItem(KEY))}catch{}
+if(!db||!db.plans)db=seed();
+const st={deck:[],index:-1,blank:false,clear:false,rev:0,at:0,cam:1},subs=new Map();
+const peers=()=>{const c={control:0,live:0,broadcast:0,stage:0,remote:0};for(const r of subs.values())if(c[r]!=null)c[r]++;return c};
+const atem=()=>{const on=!!db.settings.atem?.host;return{set:on,ready:on,model:'ATEM Mini Pro (연습)',program:on?st.cam:null,cams:on?['강대상','찬양팀','전체','자막 PC'].map((name,i)=>({id:i+1,name})):[]}};
+const pub=()=>({index:st.index,count:st.deck.length,cur:st.deck[st.index]||null,next:st.deck[st.index+1]||null,blank:st.blank,clear:st.clear,rev:st.rev,at:st.at,now:Date.now(),fonts:[],peers:peers(),obs:false,atem:atem(),settings:{...db.settings,atem:undefined}});
+const send=(ev,data)=>{for(const w of subs.keys())try{w.postMessage({jm:'ev',ev,data},'*')}catch{}},push=()=>send('state',pub());
+const go=i=>{st.index=Math.max(st.deck.length?0:-1,Math.min(st.deck.length-1,i));st.clear=false;st.at=Date.now()};
+let bible;const book=s=>{s=s.replace(/\s/g,'');let i=FULL.indexOf(s);if(i<0)i=ABBR.indexOf(s);if(i<0)i=FULL.findIndex(f=>f.startsWith(s));return i};
+async function lookup(ref){
+  bible||=fetch('bible.txt').then(r=>r.text()).then(t=>{const m=new Map();for(const l of t.split(/\r?\n/)){const x=l.match(/^\s*(\D+?)\s*(\d+)\s*:\s*(\d+)\s+(.*)$/);if(x)m.set(book(x[1])+'|'+x[2]+'|'+x[3],x[4].trim())}return m});
+  const B=await bible,m=ref.match(/^\s*(\D+?)\s*(\d+)\s*(?:[:장]\s*(\d+)(?:\s*[-~]\s*(\d+))?)?/);if(!m)return{error:'예: 요 3:16-18 형식으로 입력해 주세요.'};
+  const i=book(m[1]);if(i<0)return{error:'성경 책 이름을 찾지 못했습니다.'};
+  const verses=[];for(let v=+(m[3]||1),to=m[3]?+(m[4]||m[3]):200;v<=to;v++){const t=B.get(i+'|'+m[2]+'|'+v);if(!t){if(!m[3])break;continue}verses.push({n:v,text:t})}
+  return verses.length?{label:FULL[i]+' '+m[2],verses}:{error:'해당 구절을 찾지 못했습니다.'}}
+const PC='이 기능은 자막 PC의 Jamakgi.exe에서만 됩니다.';
+async function api(m){const u=new URL(m.url,'http://x'),p=decodeURIComponent(u.pathname),d=typeof m.body==='string'?JSON.parse(m.body):null,W=m.method!=='GET';
+  if(p==='/api/db'&&!W)return db;
+  if(p==='/api/db'){db=d;try{localStorage.setItem(KEY,JSON.stringify(db))}catch{}send('db',{from:u.searchParams.get('from')});push();return{ok:1}}
+  if(p==='/api/state')return pub();
+  if(p==='/api/deck'&&!W)return{deck:st.deck,index:st.index};
+  if(p==='/api/deck'){st.deck=d.deck||[];if(d.reset)st.index=-1;st.index=Math.min(st.index,st.deck.length-1);st.rev++;push();return{ok:1}}
+  if(p==='/api/go'){go(d.delta!=null?st.index+d.delta:d.index);push();return{ok:1}}
+  if(p==='/api/flag'){for(const k of['blank','clear'])if(k in d)st[k]=d[k]==='toggle'?!st[k]:!!d[k];push();return{ok:1}}
+  if(p.startsWith('/api/cam/')){st.cam=+p.split('/')[3];push();return{ok:1}}
+  if(p==='/api/info')return{ips:['자막PC주소'],port:4000,dataDir:'자막 PC의 data 폴더',fonts:[],fontDir:'data/fonts',bibles:[{name:'개역한글',verses:31102}],local:true,obs:false,obsSupported:true};
+  if(p==='/api/bible'&&!W)return lookup(u.searchParams.get('ref')||'');
+  if(p==='/api/atem/find')return{found:['192.168.0.50']};
+  if(p==='/api/upload'&&m.body instanceof Blob){const url=await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(m.body)});return{url}}
+  return{error:PC}}
+addEventListener('message',async e=>{const m=e.data;if(!m||!m.jm)return;
+  if(m.jm==='sub'){subs.set(e.source,m.role);e.source.postMessage({jm:'ev',ev:'state',data:pub()},'*');push()}
+  if(m.jm==='req'){let body;try{body=await api(m)}catch(x){body={error:String(x.message||x)}}e.source.postMessage({jm:'res',id:m.id,body},'*')}});
+/* ---- 화면 ---- */
+$('#stage').innerHTML=TABS.map(([k,n,,c],i)=>`<div id="v-${k}" class="${c} ${i?'':'on'}"></div>`).join('');
+const show=k=>{for(const[t,n,src]of TABS){const v=$('#v-'+t),on=t===k;v.classList.toggle('on',on);$('#t-'+t).setAttribute('aria-selected',on);if(on&&!v.firstChild){const f=document.createElement('iframe');f.title=n;f.src=src;v.append(f)}}};
+$('#tabs').onclick=e=>{const b=e.target.closest('button');if(b)show(b.id.slice(2))};
+const boot=async()=>{for(const p of db.plans)for(const i of p.items)if(i.id==='i4'&&!i.text){const r=await lookup('시 23:1-2');if(r.verses)i.text=r.verses.map(v=>v.n+' '+v.text).join('\n')}show('app')};
+boot().catch(()=>show('app'));
+}</script></body></html>
